@@ -38,8 +38,8 @@
 .app-menu a{padding:8px 11px;border-radius:8px;text-decoration:none}
 .app-menu a:hover,.app-menu a[aria-current=page]{background:#dff0e7}
 .app-menu form{margin-left:6px}
-.app-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(235px,25vw,335px);min-height:calc(100svh - 77px)}
-.app-layout main{width:100%;min-width:0;margin:0 auto}
+.contenido-con-arbol{display:grid;grid-template-columns:minmax(0,1fr) clamp(235px,25vw,335px);min-height:calc(100svh - 77px)}
+.contenido-con-arbol main{width:100%;min-width:0;margin:0 auto}
 .arbol-informacion{min-width:0;align-self:start;position:sticky;top:0;max-height:100svh;overflow:auto;background:#fff;border-left:1px solid var(--border);padding:20px 16px;overflow-wrap:anywhere}
 .arbol-informacion h2{margin-bottom:10px}
 .arbol-lista,.arbol-grupo ul{list-style:none;padding:0;margin:0}
@@ -51,7 +51,7 @@
 .arbol-grupo h3{font-size:.9rem;margin:0 0 3px}
 .arbol-grupo li{padding:3px 0}
 .arbol-grupo p,.arbol-baja{color:#476157;margin:0}
-@media(max-width:820px){.app-layout{grid-template-columns:minmax(0,1fr)}.arbol-informacion{position:static;max-height:none;border-left:0;border-top:1px solid var(--border)}}
+@media(max-width:820px){.contenido-con-arbol{grid-template-columns:minmax(0,1fr)}.arbol-informacion{position:static;max-height:none;border-left:0;border-top:1px solid var(--border)}}
 
 .history-data{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:5px 16px;margin-bottom:0;overflow-wrap:anywhere}
 .history-data dt{font-weight:600}
@@ -83,11 +83,6 @@
 .ficha-acciones .button:hover{background:#edf4f0}
 .ficha-acciones button:not(:disabled):hover{background:#104735}
 
-.modulos-inicio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:22px}
-.modulo-inicio{display:block;min-width:0;padding:20px;background:#fff;border:1px solid var(--border);border-radius:12px;text-decoration:none;font-weight:400}
-.modulo-inicio:hover{border-color:var(--green);background:#f6fbf8}
-.modulo-inicio h2{margin:0 0 6px}
-.modulo-inicio p{margin:0;color:#476157}
 
 .economico-ficha{margin:0 0 18px}
 .economico-ficha small{font-weight:650}
