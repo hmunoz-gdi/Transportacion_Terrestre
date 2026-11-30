@@ -55,6 +55,26 @@ Escribe y confirma la contraseña nueva. La terminal oculta lo que tecleas. El c
 - `domicilios.json` incluye una muestra. Sustituye sus filas por el catálogo autorizado de estado, municipio o alcaldía, colonia y código postal. Cada código postal asociado a una colonia ocupa una fila. Reinicia la aplicación para recargar el catálogo.
 - La base comienza vacía. La importación de SQL Server y los PDF históricos, las cesiones, sustituciones, captura directa desde cámara y carátula quedan para sus módulos respectivos.
 
+## Importar permisionarios desde Excel
+
+Desde la carpeta del proyecto, revisa el archivo antes de cargarlo:
+
+```powershell
+$excel = Read-Host "Ruta completa del archivo Excel"
+dotnet run -- importar-permisionarios "$excel" --revisar
+```
+
+Se espera la hoja `PERMISIONARIO` con encabezados en la fila 3. Se leen las columnas A, C, D y E. Se conserva el número económico con el formato visible del Excel, incluidos sus ceros iniciales. La revisión indica los números de fila que requieren corrección y no escribe datos.
+
+Con la base actualizada y la misma conexión que usa la aplicación, ejecuta:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run -- importar-permisionarios "$excel"
+```
+
+La carga inserta solo fichas válidas que todavía no existan con los mismos cuatro campos. Un número económico puede figurar en fichas de distintas personas. Se conserva una entrada en el historial por ficha importada. La fecha original de alta queda vacía porque el archivo no la proporciona.
+
 ## Emitir y verificar carátulas
 
 En la ficha de **Permisionarios**, abre **Carátula**. Para emitir, la ficha debe estar activa y tener una fotografía. Cuando haya unidades activas, selecciona cuál irá en el documento. Si el permisionario carece de unidades activas, los datos del vehículo aparecen como **S/D**. Los perfiles que pueden editar Permisionarios pueden emitir. Los perfiles que pueden consultar la ficha pueden descargar emisiones previas.

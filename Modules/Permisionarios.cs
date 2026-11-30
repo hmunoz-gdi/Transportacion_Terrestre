@@ -31,6 +31,11 @@ public static class Permisionarios
 
     internal static string Mayusculas(string value) => value.Trim().ToUpperInvariant();
 
+    internal static bool EsEconomicoValido(string value) => EconomicoValido.IsMatch(value);
+
+    internal static bool EsNombreValido(string value) =>
+        value.Length <= 90 && (value.Length == 0 || NombreValido.IsMatch(value));
+
     private static string[] Contactos(string value) =>
         value.Split([',', ';', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
@@ -93,10 +98,10 @@ public static class Permisionarios
                 DateTimeStyles.None, out var date) ? date : null;
             row.Vigencia = Fecha(fecha);
             row.Nacimiento = Fecha(nacimiento);
-            string error = EconomicoValido.IsMatch(row.Economico)
+            string error = EsEconomicoValido(row.Economico)
                 ? "" : "El número económico requiere de 1 a 10 letras, dígitos o guiones.";
             if (row.Nombre.Length == 0 || new[] { row.Nombre, row.Paterno, row.Materno }
-                .Any(name => name.Length > 90 || (name.Length > 0 && !NombreValido.IsMatch(name))))
+                .Any(name => !EsNombreValido(name)))
                 error += " Captura nombres y apellidos de hasta 90 caracteres con letras, espacios, puntos, apóstrofos o guiones.";
             if (row.Agrupacion.Length > 0 && row.Agrupacion != previousGroup && !Agrupaciones.Contains(row.Agrupacion))
                 error += " Selecciona una agrupación de la lista.";

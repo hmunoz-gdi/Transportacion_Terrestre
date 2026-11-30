@@ -4,10 +4,29 @@ using Microsoft.EntityFrameworkCore;
 using Transportacion;
 
 bool recuperar = args.Length == 2 && args[0] == "restablecer-admin";
-var builder = WebApplication.CreateBuilder(recuperar ? [] : args);
+bool importar = args.Length > 0 && args[0] == "importar-permisionarios";
+if (importar && (args.Length is < 2 or > 3 || (args.Length == 3 && args[2] != "--revisar")))
+{
+    Console.Error.WriteLine("Uso: importar-permisionarios archivo.xlsx [--revisar]");
+    Environment.ExitCode = 1;
+    return;
+}
+if (importar && args.Length == 3)
+{
+    Environment.ExitCode = await ImportarPermisionarios.Ejecutar(args[1], null);
+    return;
+}
+var builder = WebApplication.CreateBuilder(recuperar || importar ? [] : args);
 var connection = builder.Configuration.GetConnectionString("Transportacion")
     ?? throw new InvalidOperationException("Configura ConnectionStrings:Transportacion.");
 builder.Services.AddDbContext<RegistroDb>(options => options.UseNpgsql(connection));
+if (importar)
+{
+    await using var host = builder.Build();
+    await using var scope = host.Services.CreateAsyncScope();
+    Environment.ExitCode = await ImportarPermisionarios.Ejecutar(args[1], scope.ServiceProvider.GetRequiredService<RegistroDb>());
+    return;
+}
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     options.Password.RequiredLength = 12;
