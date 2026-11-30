@@ -68,15 +68,8 @@ public static class Asignaciones
         string route = drivers ? "/operadores" : "/unidades";
         q = q?.Trim();
         if (q?.Length > 150) return Results.BadRequest("La búsqueda excede 150 caracteres.");
-        string pattern = Patron(q ?? "");
-        var matches = await db.Asignaciones.FromSqlInterpolated($"""
-            SELECT a.* FROM "Asignaciones" a
-            JOIN "Permisionarios" p ON p."Id" = a."PermisionarioId"
-            WHERE a."Tipo" = {type}
-              AND (concat_ws(' ', a."Detalles"->>'marca', a."Nombre", a."Detalles"->>'paterno', a."Detalles"->>'materno') ILIKE {pattern}
-              OR a."Referencia" ILIKE {pattern} OR p."Economico" ILIKE {pattern}
-              OR concat_ws(' ', p."Nombre", p."Paterno", p."Materno") ILIKE {pattern})
-            """).OrderBy(row => row.Nombre).ThenBy(row => row.Id).Take(100).ToListAsync();
+        var matches = await Buscar(db, type, q).OrderBy(row => row.Nombre).ThenBy(row => row.Id)
+            .Take(100).ToListAsync();
         var holderIds = matches.Select(match => match.PermisionarioId).Distinct().ToArray();
         var holders = await db.Permisionarios.Where(row => holderIds.Contains(row.Id)).ToDictionaryAsync(row => row.Id);
         string results = string.Concat(matches.Select(row =>
@@ -93,15 +86,39 @@ public static class Asignaciones
             ? "<a href=/permisionarios>Buscar permisionario para registrar</a>" : "";
         return Vista.Pagina(http, title, $"""
             <form class=panel method=get action='{route}'>
-            {Vista.Campo(drivers ? "Operador, licencia o permisionario" : "Unidad, placa o permisionario", "q", q, "search")}
+            {Vista.Campo(EtiquetaBusqueda(drivers), "q", q, "search")}
             <div class=actions><button>Buscar</button>{add}</div></form>
             <section class=panel aria-label="Resultados">
             {(matches.Count > 0 ? $"<ul class=assignment-list>{results}</ul>" : "<p>Sin coincidencias.</p>")}</section>
             """);
     }
 
-    private static string Patron(string query) =>
-        "%" + query.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+    private static string EtiquetaBusqueda(bool operadores) => operadores
+        ? "Nombre del operador o número económico del permisionario"
+        : "Número económico del permisionario o placa";
+
+    private static IQueryable<Asignacion> Buscar(RegistroDb db, string tipo, string? texto)
+    {
+        if (string.IsNullOrEmpty(texto))
+            return db.Asignaciones.Where(row => row.Tipo == tipo);
+
+        string patron = "%" + texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+        if (tipo == "taxistas")
+            return db.Asignaciones.FromSqlInterpolated($"""
+                SELECT a.* FROM "Asignaciones" a
+                JOIN "Permisionarios" p ON p."Id" = a."PermisionarioId"
+                WHERE a."Tipo" = {tipo}
+                AND (concat_ws(' ', a."Nombre", nullif(a."Detalles"->>'paterno', ''), nullif(a."Detalles"->>'materno', ''))
+                    ILIKE {patron} OR p."Economico" ILIKE {patron})
+                """);
+
+        return db.Asignaciones.FromSqlInterpolated($"""
+            SELECT a.* FROM "Asignaciones" a
+            JOIN "Permisionarios" p ON p."Id" = a."PermisionarioId"
+            WHERE a."Tipo" = {tipo}
+            AND (p."Economico" ILIKE {patron} OR a."Referencia" ILIKE {patron})
+            """);
+    }
 
     private static string Ruta(long id, string type) =>
         $"/permisionarios/{id}/{(type == "taxistas" ? "operadores" : "unidades")}";
@@ -124,19 +141,7 @@ public static class Asignaciones
         string title = drivers ? "Operadores" : "Unidad Vehicular";
         q = q?.Trim();
         if (q?.Length > 150) return Results.BadRequest("La búsqueda excede 150 caracteres.");
-        var query = db.Asignaciones.Where(row => row.PermisionarioId == id && row.Tipo == type);
-        if (!string.IsNullOrEmpty(q))
-        {
-            string escaped = q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-            string pattern = $"%{escaped}%";
-            query = db.Asignaciones.FromSqlInterpolated($"""
-                SELECT * FROM "Asignaciones"
-                WHERE "PermisionarioId" = {id} AND "Tipo" = {type}
-                AND (concat_ws(' ', "Nombre", "Detalles"->>'paterno', "Detalles"->>'materno')
-                    ILIKE {pattern} OR "Referencia" ILIKE {pattern}
-                    OR concat_ws(' ', "Detalles"->>'marca', "Nombre") ILIKE {pattern})
-                """);
-        }
+        var query = Buscar(db, type, q).Where(row => row.PermisionarioId == id);
         var rows = await query.OrderBy(row => row.Nombre).ThenBy(row => row.Id).Take(100).ToListAsync();
         string list = string.Concat(rows.Select(row =>
             $"<li><a href={route}/{row.Id}>{Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers)))}</a><small>{Vista.E(Permisionarios.Mayusculas(row.Referencia))} · {(row.Baja is null ? "Activo" : "Baja")}</small></li>"));
@@ -158,7 +163,7 @@ public static class Asignaciones
             <div><small>Número económico</small><strong>{Vista.E(Permisionarios.Mayusculas(holder.Economico))}</strong></div>
             <a href=/permisionarios/{id}>Abrir ficha del permisionario</a></section>
             <div class=ficha-layout><div><section class=panel><h2>{title} asociados</h2>
-            <form method=get action={route}>{Vista.Campo(drivers ? "Buscar operador o licencia" : "Buscar unidad o placa", "q", q, "search")}
+            <form method=get action={route}>{Vista.Campo(EtiquetaBusqueda(drivers), "q", q, "search")}
             <div class=actions><button>Buscar</button>{(edit ? $"<a href={route}>{(drivers ? "Nuevo operador" : "Nueva unidad")}</a>" : "")}</div></form>
             {(drivers ? $"<p>{active} de {MaximoOperadores} operadores activos.</p>" : "")}
             {(atLimit && registro == 0 && canChange ? "<p>Para registrar un operador, da de baja uno activo.</p>" : "")}
