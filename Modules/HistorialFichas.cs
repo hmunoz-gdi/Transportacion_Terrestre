@@ -65,7 +65,7 @@ public static class HistorialFichas
             {
                 "Alta" or "alta" => "Fecha de alta", "Baja" => "Fecha de baja", "Nacimiento" => "Fecha de nacimiento", "Cp" or "cp" => "Código postal",
                 "Paterno" or "paterno" => "Apellido paterno", "Materno" or "materno" => "Apellido materno",
-                "Economico" => "Número económico", "Rfc" => "RFC", "Referencia" => "Licencia o placa",
+                "Economico" => "Número económico", "Convenio" => "Número de contrato o convenio", "Genero" => "Género", "Rfc" => "RFC", "Referencia" => "Licencia o placa",
                 _ => System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(
                     System.Text.RegularExpressions.Regex.Replace(property.Name, "([a-z])([A-Z])", "$1 $2"))
             };

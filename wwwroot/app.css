@@ -77,3 +77,7 @@
 .modulo-inicio:hover{border-color:var(--green);background:#f6fbf8}
 .modulo-inicio h2{margin:0 0 6px}
 .modulo-inicio p{margin:0;color:#476157}
+
+.economico-ficha{margin:0 0 18px}
+.economico-ficha small{font-weight:650}
+.economico-ficha h2{margin:0;color:var(--green);font-size:clamp(2.25rem,6vw,3.5rem);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

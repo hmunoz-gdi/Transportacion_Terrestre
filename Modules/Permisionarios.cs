@@ -81,6 +81,8 @@ public static class Permisionarios
             row.Calle = Leer("calle");
             row.Rfc = Leer("rfc");
             row.Permiso = Leer("permiso");
+            row.Convenio = Leer("convenio");
+            row.Genero = Leer("genero");
             var phones = Contactos(form, "telefonos");
             var mails = Contactos(form, "correos");
             row.Telefonos = string.Join(", ", phones);
@@ -109,6 +111,10 @@ public static class Permisionarios
                 error += " Corrige o quita las direcciones de correo con formato inválido.";
             if (row.Permiso.Length > 0 && !PermisoValido.IsMatch(row.Permiso))
                 error += " El número de permiso admite hasta 50 letras, dígitos, espacios, puntos, diagonales o guiones.";
+            if (row.Convenio.Length > 0 && !PermisoValido.IsMatch(row.Convenio))
+                error += " El número de contrato o convenio admite hasta 50 letras, dígitos, espacios, puntos, diagonales, guiones o guiones bajos.";
+            if (row.Genero is not ("" or "HOMBRE" or "MUJER" or "OTRO"))
+                error += " Selecciona Hombre, Mujer u Otro.";
             if (row.Calle.Length > 150 || row.Calle.Any(char.IsControl) ||
                 row.Observaciones.Length > 1000 || (fecha.Length > 0 && row.Vigencia is null) ||
                 (nacimiento.Length > 0 && (row.Nacimiento is null || row.Nacimiento > DateOnly.FromDateTime(DateTime.Today))))
@@ -183,6 +189,14 @@ public static class Permisionarios
             "</select></label>";
     }
 
+    private static string SelectorGenero(string value)
+    {
+        string Option(string label) =>
+            $"<option value='{label.ToUpperInvariant()}' {(value == label.ToUpperInvariant() ? "selected" : "")}>{label}</option>";
+        return "<label>Género<select name=genero><option value=''>Seleccionar</option>" +
+            Option("Hombre") + Option("Mujer") + Option("Otro") + "</select></label>";
+    }
+
     private static string Cuadricula(string name, string label, string values, bool edit, bool phone, string[]? submitted = null)
     {
         var entries = submitted ?? Contactos(values);
@@ -229,12 +243,14 @@ public static class Permisionarios
             {Vista.Campo("Apellido paterno", "paterno", row.Paterno, max: 90, atributos: attr)}
             {Vista.Campo("Apellido materno", "materno", row.Materno, max: 90, atributos: attr)}
             {(edit ? SelectorAgrupacion(Mayusculas(row.Agrupacion)) : Vista.Campo("Agrupación", "agrupacion", row.Agrupacion, atributos: attr))}
+            {(edit ? SelectorGenero(row.Genero) : Vista.Campo("Género", "genero", row.Genero, atributos: attr))}
             {Vista.Campo("Fecha de alta", "alta", row.Alta?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ??
                 (row.Id == 0 ? "Automática al guardar" : "Sin fecha registrada"), atributos: "readonly")}
             {Vista.Campo("Fecha de nacimiento", "nacimiento", row.Nacimiento?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
             <div>{Vista.Campo("RFC", "rfc", row.Rfc, max: 13, atributos: attr)}
             {(edit ? "<small id=rfc-sugerencia aria-live=polite></small><button id=rfc-usar class=quiet type=button hidden>Usar base sugerida</button>" : "")}</div>
             {Vista.Campo("Número de permiso", "permiso", row.Permiso, max: 50, atributos: attr)}
+            {Vista.Campo("Número de contrato o convenio", "convenio", row.Convenio, max: 50, atributos: attr)}
             {Vista.Campo("Vigencia del permiso", "vigencia", row.Vigencia?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
             </div><h2 class=actions>Domicilio</h2><div class=grid>
             {Address("Estado", "estado", row.Estado)}
@@ -256,8 +272,11 @@ public static class Permisionarios
         string photo = row.Id > 0
             ? Fotografias.Panel(http, $"/permisionarios/{row.Id}/foto", edit, row.Id)
             : "<section class=panel><h2>Fotografía</h2><p>Guarda primero la ficha para cargar una imagen.</p></section>";
-        string subtitle = row.Id == 0 ? "Nuevo permisionario" : $"Ficha {Mayusculas(row.Economico)}";
+        string subtitle = row.Id == 0 ? "<h2>Nuevo permisionario</h2>" : $"""
+            <div class=economico-ficha><small>Número económico de la ficha</small>
+            <h2>{Vista.E(Mayusculas(row.Economico))}</h2></div>
+            """;
         return Vista.Pagina(http, "PERMISIONARIO",
-            $"<p><a href=/permisionarios>Volver al catálogo</a></p><h2>{Vista.E(subtitle)}</h2>{(row.Baja is null ? "" : "<p class=alert>Registro dado de baja.</p>")}<p class=alert role=alert>{Vista.E(error)}</p><div class=ficha-layout>{content}<aside>{photo}</aside></div>{end}", error.Length > 0 ? 400 : 200);
+            $"<p><a href=/permisionarios>Volver al catálogo</a></p>{subtitle}{(row.Baja is null ? "" : "<p class=alert>Registro dado de baja.</p>")}<p class=alert role=alert>{Vista.E(error)}</p><div class=ficha-layout>{content}<aside>{photo}</aside></div>{end}", error.Length > 0 ? 400 : 200);
     }
 }

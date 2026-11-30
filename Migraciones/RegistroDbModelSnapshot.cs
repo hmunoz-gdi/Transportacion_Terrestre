@@ -353,6 +353,11 @@ namespace Transportacion.Migraciones
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Convenio")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Correos")
                         .IsRequired()
                         .HasColumnType("text");
@@ -368,6 +373,11 @@ namespace Transportacion.Migraciones
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("Genero")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
 
                     b.Property<string>("Materno")
                         .IsRequired()
