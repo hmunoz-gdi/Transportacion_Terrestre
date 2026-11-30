@@ -74,6 +74,7 @@ app.MapGet("/denegado", (HttpContext http) => Vista.Pagina(http, "Acceso denegad
 Acceso.Mapear(app);
 Perfiles.Mapear(app);
 Permisionarios.Mapear(app);
+ArbolPermisionarios.Mapear(app);
 Documentos.Mapear(app);
 Asignaciones.Mapear(app);
 Reportes.Mapear(app);

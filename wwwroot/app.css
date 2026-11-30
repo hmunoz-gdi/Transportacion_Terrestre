@@ -34,14 +34,25 @@
 @media(max-width:720px){.ficha-layout{grid-template-columns:1fr}}
 
 
-.app-layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100svh - 77px)}
+.app-menu{gap:6px}
+.app-menu a{padding:8px 11px;border-radius:8px;text-decoration:none}
+.app-menu a:hover,.app-menu a[aria-current=page]{background:#dff0e7}
+.app-menu form{margin-left:6px}
+.app-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(235px,25vw,335px);min-height:calc(100svh - 77px)}
 .app-layout main{width:100%;min-width:0;margin:0 auto}
-.app-sidebar{background:#fff;border-right:1px solid var(--border);padding:20px 14px}
-.app-sidebar nav{display:grid;gap:6px;align-content:start}
-.app-sidebar nav a{padding:9px 12px;border-radius:8px;text-decoration:none}
-.app-sidebar nav a:hover,.app-sidebar nav a[aria-current=page]{background:#dff0e7}
-.app-sidebar nav form{margin-top:10px;padding:0 12px}
-@media(max-width:720px){.app-layout{grid-template-columns:minmax(0,1fr)}.app-sidebar{border-right:0;border-bottom:1px solid var(--border);padding:10px 14px}.app-sidebar nav{display:flex;gap:4px}.app-sidebar nav form{margin:0;padding:0}}
+.arbol-informacion{min-width:0;align-self:start;position:sticky;top:0;max-height:100svh;overflow:auto;background:#fff;border-left:1px solid var(--border);padding:20px 16px;overflow-wrap:anywhere}
+.arbol-informacion h2{margin-bottom:10px}
+.arbol-lista,.arbol-grupo ul{list-style:none;padding:0;margin:0}
+.arbol-lista>li{border-top:1px solid var(--border);padding:9px 0}
+.arbol-lista summary{margin:0;font-size:.92rem}
+.arbol-lista summary strong{color:var(--green);padding-right:4px}
+.arbol-rama{border-left:1px solid var(--border);margin:8px 0 0 7px;padding-left:12px;font-size:.9rem}
+.arbol-grupo{margin:10px 0}
+.arbol-grupo h3{font-size:.9rem;margin:0 0 3px}
+.arbol-grupo li{padding:3px 0}
+.arbol-grupo p,.arbol-baja{color:#476157;margin:0}
+@media(max-width:820px){.app-layout{grid-template-columns:minmax(0,1fr)}.arbol-informacion{position:static;max-height:none;border-left:0;border-top:1px solid var(--border)}}
+
 .history-data{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:5px 16px;margin-bottom:0;overflow-wrap:anywhere}
 .history-data dt{font-weight:600}
 .history-data dd{margin:0;white-space:pre-wrap}

@@ -17,6 +17,7 @@ public static class Vista
     public static IResult Pagina(HttpContext http, string titulo, string contenido, int status = 200)
     {
         string navegacion = "";
+        string arbol = "";
         bool signedIn = http.User.Identity?.IsAuthenticated == true;
         if (signedIn)
         {
@@ -34,18 +35,20 @@ public static class Vista
                 Link(module.Ruta, module.Ruta == "/usuarios" ? "Usuarios" : module.Nombre, selected.Length > 0
                     ? module.Ruta == selected : path.StartsWithSegments(module.Ruta))));
             navegacion = $"""
-                <aside class=app-sidebar><nav aria-label="Menú principal">
+                <nav class=app-menu aria-label="Menú principal">
                 {Link("/", "Inicio", path == "/")}{modules}
                 <form method=post action=/salir>{Csrf(http)}<button class=quiet>Salir</button></form>
-                </nav></aside>
+                </nav>
                 """;
+            if (Perfiles.Puede(http.User, "Permisionarios.Consultar"))
+                arbol = ArbolPermisionarios.Panel();
         }
         return Results.Content($"""
             <!doctype html><html lang="es-MX"><head><meta charset=utf-8>
             <meta name=viewport content="width=device-width,initial-scale=1">
             <title>{E(titulo)} · Transportación Terrestre</title><link rel=stylesheet href=/app.css><script src=/captura.js defer></script></head>
-            <body><header><div class=brand><span class=monogram>TT</span><div><strong>Transportación Terrestre</strong><small>Registro y expedientes</small></div></div></header>
-            <div class='{(signedIn ? "app-layout" : "")}'>{navegacion}<main><h1>{E(titulo)}</h1>{contenido}</main></div></body></html>
+            <body><header><div class=brand><span class=monogram>TT</span><div><strong>Transportación Terrestre</strong><small>Registro y expedientes</small></div></div>{navegacion}</header>
+            <div class='{(arbol.Length > 0 ? "app-layout" : "")}'><main><h1>{E(titulo)}</h1>{contenido}</main>{arbol}</div></body></html>
             """, "text/html; charset=utf-8", statusCode: status);
     }
 }

@@ -175,7 +175,7 @@ public static class Asignaciones
     private static Dictionary<string, string> LeerDetalles(Asignacion row) =>
         JsonSerializer.Deserialize<Dictionary<string, string>>(row.Detalles) ?? [];
 
-    private static string NombreVisible(Asignacion row, bool drivers)
+    internal static string NombreVisible(Asignacion row, bool drivers)
     {
         var details = LeerDetalles(row);
         return drivers
