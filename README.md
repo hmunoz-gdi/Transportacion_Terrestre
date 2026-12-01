@@ -75,6 +75,18 @@ dotnet run -- importar-permisionarios "$excel"
 
 La carga inserta solo fichas válidas que todavía no existan con los mismos cuatro campos. Un número económico puede figurar en fichas de distintas personas. Se conserva una entrada en el historial por ficha importada. La fecha original de alta queda vacía porque el archivo no la proporciona.
 
+## Importar unidades vehiculares desde Excel
+
+Usa la hoja `UNIDAD` con encabezados `ECO`, `PLACAS`, `FACTURA`, `TARJETA CIRC.`, `POLIZA` y `SERIE` en la fila 3. Con la conexión habitual a PostgreSQL, revisa primero contra el padrón:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$excel = Read-Host "Ruta completa de BASETTVH.xlsx"
+dotnet run -- importar-unidades "$excel" --revisar
+```
+
+La revisión lista las filas con números económicos sin coincidencia, fichas ambiguas, placas en conflicto y otros datos inválidos. Los ceros iniciales de un económico exclusivamente numérico se tienen en cuenta como formato. Si hay varias fichas para ese económico, la fila queda pendiente. Las unidades ya registradas se conservan. Para insertar las unidades válidas nuevas, ejecuta `dotnet run -- importar-unidades "$excel"`. La marca y el modelo quedan vacíos si no se incluyen en el archivo.
+
 ## Emitir y verificar carátulas
 
 En la ficha de **Permisionarios**, abre **Carátula**. Para emitir, la ficha debe estar activa y tener una fotografía. Cuando haya unidades activas, selecciona cuál irá en el documento. Si el permisionario carece de unidades activas, los datos del vehículo aparecen como **S/D**. Los perfiles que pueden editar Permisionarios pueden emitir. Los perfiles que pueden consultar la ficha pueden descargar emisiones previas.

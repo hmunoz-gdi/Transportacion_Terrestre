@@ -180,7 +180,9 @@ public static class Asignaciones
         var details = LeerDetalles(row);
         return drivers
             ? string.Join(" ", new[] { row.Nombre, details.GetValueOrDefault("paterno"), details.GetValueOrDefault("materno") }.Where(s => !string.IsNullOrEmpty(s)))
-            : $"{details.GetValueOrDefault("marca")} {row.Nombre}".Trim();
+            : string.IsNullOrWhiteSpace($"{details.GetValueOrDefault("marca")}{row.Nombre}")
+                ? row.Referencia
+                : $"{details.GetValueOrDefault("marca")} {row.Nombre}".Trim();
     }
 
     private static string Formulario(HttpContext http, Asignacion row, bool drivers, bool edit, string target, bool invalid)
@@ -206,7 +208,7 @@ public static class Asignaciones
         return $"""
             {start}<h2>{(row.Id == 0 ? (drivers ? "Registrar operador" : "Registrar unidad") : Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers))))}</h2>
             {status}<div class=grid>
-            {Vista.Campo(drivers ? "Nombre" : "Modelo", "nombre", row.Nombre, max: 150, atributos: $"required {attr}")}
+            {Vista.Campo(drivers ? "Nombre" : "Modelo", "nombre", row.Nombre, max: 150, atributos: $"{(!drivers && row.Id != 0 && row.Nombre.Length == 0 ? "" : "required")} {attr}")}
             {Vista.Campo(drivers ? "Número de licencia" : "Placa", "referencia", row.Referencia, max: 50, atributos: $"required {attr}")}
             {Vista.Campo(drivers ? "Vigencia de licencia" : "Vigencia de tarjeta de circulación", "vigencia",
                 row.Vigencia?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "date", atributos: attr)}
@@ -251,6 +253,7 @@ public static class Asignaciones
                 <a href='{Ruta(id, type)}'>Volver a Operadores</a>
                 """, 409);
 
+        bool permiteModeloVacio = type == "unidades" && registro != 0 && row.Nombre.Length == 0;
         var form = await http.Request.ReadFormAsync();
         row.Nombre = Permisionarios.Mayusculas(form["nombre"].ToString());
         row.Referencia = Permisionarios.Mayusculas(form["referencia"].ToString());
@@ -258,7 +261,7 @@ public static class Asignaciones
             DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
         string validity = form["vigencia"].ToString();
         row.Vigencia = Date(validity, out var date) ? date : null;
-        bool valid = row.Nombre.Length is > 0 and <= 150 && row.Referencia.Length is > 0 and <= 50
+        bool valid = (permiteModeloVacio || row.Nombre.Length > 0) && row.Nombre.Length <= 150 && row.Referencia.Length is > 0 and <= 50
             && (validity.Length == 0 || row.Vigencia is not null);
         var details = new Dictionary<string, string>();
         foreach (var field in (type == "taxistas" ? DatosOperador : DatosUnidad))

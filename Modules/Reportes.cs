@@ -87,7 +87,7 @@ public static class Reportes
                     concat_ws(' ', p."Nombre", p."Paterno", p."Materno"),
                     CASE WHEN a."Tipo" = 'taxistas'
                         THEN concat_ws(' ', a."Nombre", a."Detalles"->>'paterno', a."Detalles"->>'materno')
-                        ELSE concat_ws(' ', a."Detalles"->>'marca', a."Nombre") END,
+                        ELSE COALESCE(NULLIF(trim(concat_ws(' ', a."Detalles"->>'marca', a."Nombre")), ''), a."Referencia") END,
                     a."Referencia", COALESCE(
                         CASE WHEN a."Tipo" = 'taxistas' AND (a."Detalles"->>'alta') ~ {datePattern}
                              AND pg_input_is_valid(a."Detalles"->>'alta', 'date') THEN (a."Detalles"->>'alta')::date END,

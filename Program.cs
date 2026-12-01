@@ -4,14 +4,15 @@ using Microsoft.EntityFrameworkCore;
 using Transportacion;
 
 bool recuperar = args.Length == 2 && args[0] == "restablecer-admin";
-bool importar = args.Length > 0 && args[0] == "importar-permisionarios";
+bool importarUnidades = args.Length > 0 && args[0] == "importar-unidades";
+bool importar = importarUnidades || (args.Length > 0 && args[0] == "importar-permisionarios");
 if (importar && (args.Length is < 2 or > 3 || (args.Length == 3 && args[2] != "--revisar")))
 {
-    Console.Error.WriteLine("Uso: importar-permisionarios archivo.xlsx [--revisar]");
+    Console.Error.WriteLine($"Uso: {args[0]} archivo.xlsx [--revisar]");
     Environment.ExitCode = 1;
     return;
 }
-if (importar && args.Length == 3)
+if (importar && !importarUnidades && args.Length == 3)
 {
     Environment.ExitCode = await ImportarPermisionarios.Ejecutar(args[1], null);
     return;
@@ -24,7 +25,10 @@ if (importar)
 {
     await using var host = builder.Build();
     await using var scope = host.Services.CreateAsyncScope();
-    Environment.ExitCode = await ImportarPermisionarios.Ejecutar(args[1], scope.ServiceProvider.GetRequiredService<RegistroDb>());
+    var db = scope.ServiceProvider.GetRequiredService<RegistroDb>();
+    Environment.ExitCode = importarUnidades
+        ? await ImportarUnidades.Ejecutar(args[1], db, revisar: args.Length == 3)
+        : await ImportarPermisionarios.Ejecutar(args[1], db);
     return;
 }
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
