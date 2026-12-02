@@ -32,6 +32,17 @@ public static class Permisionarios
 
     internal static string Mayusculas(string value) => value.Trim().ToUpperInvariant();
 
+    internal static string EconomicoEquivalente(string value)
+    {
+        string economic = Mayusculas(value);
+        if (economic.Length == 0 || !economic.All(char.IsAsciiDigit)) return economic;
+        string trimmed = economic.TrimStart('0');
+        return trimmed.Length == 0 ? "0" : trimmed;
+    }
+
+    internal static bool EsCurpValida(string value) => CurpValida.IsMatch(value);
+    internal static bool EsRfcValido(string value) => RfcValido.IsMatch(value);
+
     internal static bool EsEconomicoValido(string value) => EconomicoValido.IsMatch(value);
 
     internal static bool EsNombreValido(string value) =>
@@ -107,9 +118,9 @@ public static class Permisionarios
                 error += " Captura nombres y apellidos de hasta 90 caracteres con letras, espacios, puntos, apóstrofos o guiones.";
             if (row.Agrupacion.Length > 0 && row.Agrupacion != previousGroup && !Agrupaciones.Contains(row.Agrupacion))
                 error += " Selecciona una agrupación de la lista.";
-            if (row.Rfc.Length > 0 && !RfcValido.IsMatch(row.Rfc))
+            if (row.Rfc.Length > 0 && !EsRfcValido(row.Rfc))
                 error += " El RFC debe tener 13 caracteres para persona física o 12 para persona moral, incluido el sufijo fiscal.";
-            if (row.Curp.Length > 0 && !CurpValida.IsMatch(row.Curp))
+            if (row.Curp.Length > 0 && !EsCurpValida(row.Curp))
                 error += " La CURP debe contener 18 letras o dígitos, sin espacios.";
             if (phones.Length > 10) error += " El máximo es de 10 teléfonos.";
             if (phones.Any(phone => !TelefonoValido.IsMatch(phone)))

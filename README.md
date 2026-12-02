@@ -75,6 +75,12 @@ dotnet run -- importar-permisionarios "$excel"
 
 La carga inserta solo fichas válidas que todavía no existan con los mismos cuatro campos. Un número económico puede figurar en fichas de distintas personas. Se conserva una entrada en el historial por ficha importada. La fecha original de alta queda vacía porque el archivo no la proporciona.
 
+## Completar datos de permisionarios desde Excel
+
+El comando `dotnet run -- importar-datos-permisionarios "C:\ruta\BASETTCR.xlsx" --revisar` revisa las coincidencias en la base configurada sin escribir datos. Usa el primer ECO de la hoja `PERMISIONARIO` y revisa las columnas CURP, R.F.C. y EMPRESA.
+
+Retira `--revisar` para completar los campos vacíos de las fichas activas que coincidan de forma única. Las empresas que coinciden con el catálogo se guardan como agrupación, incluso si el Excel difiere en espacios o guiones. Las demás quedan pendientes. Las filas con datos contradictorios para el mismo económico, varias fichas posibles o identificadores distintos a los registrados se omiten y se indican por número de fila.
+
 ## Importar unidades vehiculares desde Excel
 
 Usa la hoja `UNIDAD` con encabezados `ECO`, `PLACAS`, `FACTURA`, `TARJETA CIRC.`, `POLIZA` y `SERIE` en la fila 3. Con la conexión habitual a PostgreSQL, revisa primero contra el padrón:

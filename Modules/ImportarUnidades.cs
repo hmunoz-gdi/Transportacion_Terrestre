@@ -47,7 +47,7 @@ public static class ImportarUnidades
                 else if (fields.Skip(2).Any(field => field.Length > 150 || field.Any(char.IsControl)))
                     Omitir("Referencia documental inválida", number);
                 else
-                    source.Add(new Fila(number, new Unidad(Equivalencia(fields[0]), fields[1], fields[2], fields[3], fields[4], fields[5])));
+                    source.Add(new Fila(number, new Unidad(Permisionarios.EconomicoEquivalente(fields[0]), fields[1], fields[2], fields[3], fields[4], fields[5])));
             }
         }
         catch (FileNotFoundException)
@@ -69,7 +69,7 @@ public static class ImportarUnidades
         }
 
         var holders = (await db.Permisionarios.AsNoTracking().Select(row => new { row.Id, row.Economico, row.Baja }).ToListAsync())
-            .ToLookup(row => Equivalencia(Permisionarios.Mayusculas(row.Economico)));
+            .ToLookup(row => Permisionarios.EconomicoEquivalente(row.Economico));
         var existing = (await db.Asignaciones.AsNoTracking().Where(row => row.Tipo == "unidades")
             .Select(row => new { row.PermisionarioId, row.Referencia }).ToListAsync())
             .ToLookup(row => Permisionarios.Mayusculas(row.Referencia));
@@ -133,13 +133,6 @@ public static class ImportarUnidades
     }
 
     private static string Leer(IXLCell cell) => Permisionarios.Mayusculas(cell.GetFormattedString(CultureInfo.InvariantCulture));
-
-    private static string Equivalencia(string economic)
-    {
-        if (economic.Length == 0 || !economic.All(char.IsAsciiDigit)) return economic;
-        string trimmed = economic.TrimStart('0');
-        return trimmed.Length == 0 ? "0" : trimmed;
-    }
 
     private static Asignacion Crear(long id, Unidad data)
     {
