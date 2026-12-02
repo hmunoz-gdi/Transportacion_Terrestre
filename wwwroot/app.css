@@ -22,14 +22,21 @@
 .ficha-layout aside{min-width:0}
 .datos-padron input:not([type=file]):not([type=email]),.datos-padron select,.datos-padron textarea{text-transform:uppercase}
 .datos-padron .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.contacto-columnas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:16px;align-items:start}
+.contacto-columnas .wide{grid-column:1/-1}
 .contactos{min-width:0}
-.contactos table{width:100%;border-collapse:collapse;margin-bottom:8px;table-layout:auto}
-.contactos th,.contactos td{padding:5px;text-align:left;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.contacto-cuadricula{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.contactos table{width:100%;border-collapse:collapse;table-layout:auto}
+.contactos th,.contactos td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.contactos th{background:#edf4f0}
+.contactos tbody tr:nth-child(even){background:#f7faf8}
+.contactos tbody tr:last-child td{border-bottom:0}
+@container formulario-ficha (max-width:480px){.contacto-columnas{grid-template-columns:minmax(0,1fr)}}
 .contactos .contact-action,.contactos [data-remove]{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .contactos .contact-action{width:1%}
 .captura-contacto{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:7px;margin-bottom:8px}
 .captura-contacto label{width:100%}
-.contact-status{margin:5px 0;color:#476157}
+.contact-status{margin:0;padding:8px 9px;color:#476157}
 .sr-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:720px){.ficha-layout{grid-template-columns:1fr}}
 
@@ -95,3 +102,5 @@
 .datos-permisionario #rfc-usar[hidden]{display:none}
 
 .datos-padron>.fila-nombre{margin-bottom:14px}
+
+.datos-padron{container:formulario-ficha / inline-size}

@@ -250,10 +250,10 @@ public static class Permisionarios
         return $"""
             <section class=contactos data-contactos data-label='{label.ToLowerInvariant()}'>
             {(edit ? $"<div class=captura-contacto>{input}<button type=button class=quiet data-add>Agregar {label.ToLowerInvariant()}</button></div><template>{Row("")}</template>" : "")}
-            <table><thead><tr><th scope=col>{label}</th>
+            <div class=contacto-cuadricula><table aria-label='{label} agregados'><thead><tr><th scope=col>{label}</th>
             {(edit ? "<th scope=col class=contact-action>Acción</th>" : "")}</tr></thead>
             <tbody>{string.Concat(entries.Select(Row))}</tbody></table>
-            <p class=contact-status data-empty {(entries.Length > 0 ? "hidden" : "")}>Sin registros</p>
+            <p class=contact-status data-empty {(entries.Length > 0 ? "hidden" : "")}>Sin registros</p></div>
             <p class=sr-visually-hidden data-status aria-live=polite></p></section>
             """;
     }
@@ -299,7 +299,7 @@ public static class Permisionarios
             {CampoDomicilio("Colonia", "colonia", row.Colonia, edit)}
             {CampoDomicilio("Código postal", "cp", row.Cp, edit)}
             {Vista.Campo("Calle", "calle", row.Calle, atributos: attr)}
-            </div><h2 class=actions>Contacto y observaciones</h2><p class=hint>El teléfono y el correo son opcionales.</p><div class=grid>
+            </div><h2 class=actions>Contacto y observaciones</h2><p class=hint>Los contactos son opcionales. Pulsa Guardar en la ficha para confirmar los cambios.</p><div class=contacto-columnas>
             {Cuadricula("telefonos", "Teléfono", row.Telefonos, edit, true, phones)}
             {Cuadricula("correos", "Correo", row.Correos, edit, false, mails)}
             <label class=wide>Observaciones<textarea name=observaciones maxlength=1000 {attr}>{Vista.E(row.Observaciones)}</textarea></label></div>

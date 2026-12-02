@@ -46,7 +46,7 @@ public static class Vista
         return Results.Content($"""
             <!doctype html><html lang="es-MX"><head><meta charset=utf-8>
             <meta name=viewport content="width=device-width,initial-scale=1">
-            <title>{E(titulo)} · Transportación Terrestre</title><link rel=stylesheet href="/app.css?v=nombre-operador"><script src=/captura.js defer></script></head>
+            <title>{E(titulo)} · Transportación Terrestre</title><link rel=stylesheet href="/app.css?v=cuadriculas-contacto"><script src=/captura.js defer></script></head>
             <body><header><div class=brand><span class=monogram>TT</span><div><strong>Transportación Terrestre</strong><small>Registro y expedientes</small></div></div>{navegacion}</header>
             <div class='{(arbol.Length > 0 ? "contenido-con-arbol" : "")}'><main><h1>{E(titulo)}</h1>{contenido}</main>{arbol}</div></body></html>
             """, "text/html; charset=utf-8", statusCode: status);
