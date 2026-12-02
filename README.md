@@ -128,7 +128,7 @@ En fichas de padrón, **Enter** mueve el foco al siguiente campo. En observacion
 | Agrupación | Selector de 11 opciones. Una agrupación anterior se conserva si ya estaba registrada en la ficha. |
 | RFC | 13 caracteres para persona física y 12 para persona moral. Prefijo alfabético fiscal, seis dígitos de fecha y tres caracteres alfanuméricos. |
 | Fecha de nacimiento y vigencia | Fecha de calendario. El nacimiento admite fechas hasta el día de captura. |
-| Estado, municipio o alcaldía, colonia y código postal | Catálogo en cascada. El código postal proviene del catálogo. |
+| Estado, municipio o alcaldía, colonia y código postal | Campos editables con sugerencias en cascada. El código postal debe tener cinco dígitos y se completa si el catálogo ofrece una sola coincidencia. |
 | Calle | Hasta 150 caracteres, incluidos números y signos. |
 | Número de permiso | Hasta 50 letras, dígitos, espacios, punto, diagonal, guion y guion bajo. |
 | Teléfonos | Hasta 10 filas con 10 dígitos ASCII por fila. |

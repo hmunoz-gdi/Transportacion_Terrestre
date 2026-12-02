@@ -192,12 +192,12 @@ public static class Asignaciones
         string attr = edit ? "" : "readonly";
         string start = edit ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action={target}>{Vista.Csrf(http)}" : "<section class=\"panel datos-padron\">";
         string end = edit ? "<div class=actions><button>Guardar</button></div></form>" : "</section>";
-        if (drivers && edit) end += "<script src=/domicilio.js defer></script>";
+        if (drivers && edit) end += "<script src=/domicilio.js?v=editable defer></script>";
         string fields = string.Concat((drivers ? DatosOperador : DatosUnidad).Select(field =>
         {
             string value = details.GetValueOrDefault(field.Clave, "");
-            if (edit && field.Clave is "estado" or "municipio" or "colonia" or "cp")
-                return $"<label>{field.Etiqueta}<select name={field.Clave} data-value='{Vista.E(value)}'></select></label>";
+            if (field.Clave is "estado" or "municipio" or "colonia" or "cp")
+                return Permisionarios.CampoDomicilio(field.Etiqueta, field.Clave, value, edit);
             return field.Tipo switch
             {
                 "checkbox" => $"<label class=check><input type=checkbox name='{field.Clave}' value=1 {(value == "1" ? "checked" : "")} {(edit ? "" : "disabled")}>{field.Etiqueta}</label>",
@@ -275,8 +275,7 @@ public static class Asignaciones
         {
             var address = new Permisionarios.Domicilio(details.GetValueOrDefault("estado", ""), details.GetValueOrDefault("municipio", ""),
                 details.GetValueOrDefault("colonia", ""), details.GetValueOrDefault("cp", ""));
-            valid &= address == new Permisionarios.Domicilio("", "", "", "")
-                || http.RequestServices.GetRequiredService<Permisionarios.Domicilio[]>().Contains(address);
+            valid &= Permisionarios.DomicilioValido(address);
         }
         row.Detalles = JsonSerializer.Serialize(details);
         if (!valid) return await Panel(id, registro, type, http, db, null, row);

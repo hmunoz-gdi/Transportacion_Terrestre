@@ -25,6 +25,21 @@ public static class Permisionarios
 
     internal record Domicilio(string Estado, string Municipio, string Colonia, string Cp);
 
+    internal static bool DomicilioValido(Domicilio address) =>
+        new[] { address.Estado, address.Municipio, address.Colonia }
+            .All(text => text.Length <= 150 && !text.Any(char.IsControl)) &&
+        (address.Cp.Length == 0 || (address.Cp.Length == 5 && address.Cp.All(char.IsAsciiDigit)));
+
+    internal static string CampoDomicilio(string label, string key, string value, bool edit)
+    {
+        if (!edit) return Vista.Campo(label, key, value, atributos: "readonly");
+        string list = "domicilio-" + key;
+        string attributes = $"list='{list}' autocomplete=off";
+        if (key == "cp") attributes += " inputmode=numeric pattern='[0-9]{5}'";
+        return Vista.Campo(label, key, value, max: key == "cp" ? 5 : 150, atributos: attributes) +
+            $"<datalist id='{list}'></datalist>";
+    }
+
     internal static Domicilio[] CargarCatalogo(string root) =>
         (JsonSerializer.Deserialize<Domicilio[]>(File.ReadAllText(Path.Combine(root, "domicilios.json"))) ?? [])
             .Select(row => new Domicilio(Mayusculas(row.Estado), Mayusculas(row.Municipio), Mayusculas(row.Colonia), row.Cp.Trim()))
@@ -141,8 +156,8 @@ public static class Permisionarios
                 error += " Revisa las fechas y las longitudes de calle, permiso y observaciones.";
             if (error.Length > 0) return Ficha(http, row, true, error.Trim(), phones, mails);
             var address = new Domicilio(row.Estado, row.Municipio, row.Colonia, row.Cp);
-            if (address != new Domicilio("", "", "", "") && !catalog.Contains(address))
-                return Ficha(http, row, true, "Selecciona un domicilio completo del catálogo.", phones, mails);
+            if (!DomicilioValido(address))
+                return Ficha(http, row, true, "Revisa los campos del domicilio. El código postal debe tener cinco dígitos si se captura.", phones, mails);
             if (id == 0)
             {
                 row.Alta = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, ZonaAlta).DateTime);
@@ -253,9 +268,6 @@ public static class Permisionarios
                 link += $"<a class=button href=/permisionarios/{row.Id}/unidades>Unidad Vehicular</a>";
         }
         string attr = edit ? "" : "readonly";
-        string Address(string label, string key, string value, string extra = "") =>
-            edit ? $"<label>{label}<select name={key} data-value='{Vista.E(Mayusculas(value))}' {extra}></select></label>"
-                : Vista.Campo(label, key, value, atributos: attr);
         string fields = $"""
             <div class=datos-permisionario><div class=grid>
             {Vista.Campo("Número económico", "economico", row.Economico, max: 10, atributos: $"required pattern='[-A-Za-z0-9]{{1,10}}' {attr}")}
@@ -278,10 +290,10 @@ public static class Permisionarios
             {Vista.Campo("Número de contrato o convenio", "convenio", row.Convenio, max: 50, atributos: attr)}
             {Vista.Campo("Vigencia del permiso", "vigencia", row.Vigencia?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
             </div></div><h2 class=actions>Domicilio</h2><div class=grid>
-            {Address("Estado", "estado", row.Estado)}
-            {Address("Municipio o alcaldía", "municipio", row.Municipio)}
-            {Address("Colonia", "colonia", row.Colonia)}
-            {Address("Código postal", "cp", row.Cp)}
+            {CampoDomicilio("Estado", "estado", row.Estado, edit)}
+            {CampoDomicilio("Municipio o alcaldía", "municipio", row.Municipio, edit)}
+            {CampoDomicilio("Colonia", "colonia", row.Colonia, edit)}
+            {CampoDomicilio("Código postal", "cp", row.Cp, edit)}
             {Vista.Campo("Calle", "calle", row.Calle, atributos: attr)}
             </div><h2 class=actions>Contacto y observaciones</h2><p class=hint>El teléfono y el correo son opcionales.</p><div class=grid>
             {Cuadricula("telefonos", "Teléfono", row.Telefonos, edit, true, phones)}
@@ -292,7 +304,7 @@ public static class Permisionarios
             ? $"<details class=panel><summary>Dar de baja</summary><form method=post action=/permisionarios/{row.Id}/baja>{Vista.Csrf(http)}<p>El expediente se conservará para consulta.</p><button>Confirmar baja</button></form></details>"
             : "";
         string content = edit
-            ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action=/permisionarios/{row.Id}>{Vista.Csrf(http)}<input type=hidden name=contactos_en_filas value=1>{fields}<div class=ficha-acciones role=group aria-label=\"Acciones de la ficha\"><button type=submit>Guardar</button>{link}</div></form><script src=/domicilio.js defer></script><script src=/permisionario.js defer></script>"
+            ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action=/permisionarios/{row.Id}>{Vista.Csrf(http)}<input type=hidden name=contactos_en_filas value=1>{fields}<div class=ficha-acciones role=group aria-label=\"Acciones de la ficha\"><button type=submit>Guardar</button>{link}</div></form><script src=/domicilio.js?v=editable defer></script><script src=/permisionario.js defer></script>"
             : $"<section class=\"panel datos-padron\">{fields}<div class=ficha-acciones role=group aria-label=\"Acciones de la ficha\">{link}</div></section>";
         string photo = row.Id > 0
             ? Fotografias.Panel(http, $"/permisionarios/{row.Id}/foto", edit, row.Id)

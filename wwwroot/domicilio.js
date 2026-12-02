@@ -1,28 +1,55 @@
 (async () => {
   const form = document.getElementById('ficha');
   const names = ['estado', 'municipio', 'colonia', 'cp'];
-  const properties = ['estado', 'municipio', 'colonia', 'cp'];
   const fields = names.map(name => form.elements.namedItem(name));
-  const initial = fields.map(field => field.dataset.value.toLocaleUpperCase("es-MX"));
-  const save = form.querySelector('button[type=submit],button:not([type])');
-  save.disabled = true;
-  try {
-    const response = await fetch('/permisionarios/catalogo-domicilios');
-    if (!response.ok) throw new Error('Catálogo no disponible');
-    const rows = await response.json();
-    function load(index, previous = []) {
-      const matches = rows.filter(row => properties.slice(0, index).every((key, i) => row[key] === fields[i].value));
-      const values = [...new Set(matches.map(row => row[properties[index]]))].sort((a, b) => a.localeCompare(b, 'es'));
-      const field = fields[index];
-      field.replaceChildren(new Option('Seleccionar', ''), ...values.map(value => new Option(value, value)));
-      field.value = values.includes(previous[index]) ? previous[index] : index === 3 && values.length === 1 ? values[0] : '';
-      field.disabled = values.length === 0;
-      if (index + 1 < fields.length) load(index + 1, previous);
+  const lists = names.map(name => document.getElementById('domicilio-' + name));
+  const postal = fields[3];
+  const normalize = value => value.trim().replace(/\s+/g, ' ').normalize('NFD')
+    .replace(/\p{M}/gu, '').toLocaleUpperCase('es-MX');
+  const committed = fields.map(field => normalize(field.value));
+  let rows = [];
+
+  function suggestions(index) {
+    const parents = fields.slice(0, index).map(field => normalize(field.value));
+    if (parents.includes('')) return [];
+    const matching = rows.filter(row => parents.every((value, i) => normalize(row[names[i]]) === value));
+    return [...new Set(matching.map(row => row[names[index]]).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'es-MX'));
+  }
+
+  function update(start, suggestPostal = false) {
+    for (let i = start; i < names.length; i++) {
+      const values = suggestions(i);
+      lists[i].replaceChildren(...values.map(value => new Option(value, value)));
+      if (i === 3 && suggestPostal && !postal.value && values.length === 1) {
+        postal.value = values[0];
+      }
     }
-    load(0, initial);
-    fields.slice(0, -1).forEach((field, index) => field.addEventListener('change', () => load(index + 1)));
-    save.disabled = false;
+  }
+
+  fields.slice(0, -1).forEach((field, index) => {
+    field.addEventListener('change', () => {
+      const value = normalize(field.value);
+      if (committed[index] !== value) {
+        committed[index] = value;
+        for (let i = index + 1; i < fields.length; i++) {
+          fields[i].value = '';
+          committed[i] = '';
+        }
+      }
+      update(index + 1, index === 2);
+    });
+  });
+
+  try {
+    const response = await fetch('/permisionarios/catalogo-domicilios', { redirect: 'error' });
+    if (!response.ok) throw new Error('Catálogo no disponible');
+    rows = await response.json();
+    update(0, true);
   } catch {
-    form.insertAdjacentHTML('afterbegin', '<p role="alert" class="alert">No se pudo cargar el catálogo de domicilios. Vuelve a abrir la ficha.</p>');
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.textContent = 'Las sugerencias de domicilio no están disponibles. Puedes escribir los datos.';
+    fields[0].closest('.grid').before(note);
   }
 })();
