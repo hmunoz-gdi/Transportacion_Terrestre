@@ -40,10 +40,14 @@ public static class Permisionarios
             $"<datalist id='{list}'></datalist>";
     }
 
-    internal static Domicilio[] CargarCatalogo(string root) =>
-        (JsonSerializer.Deserialize<Domicilio[]>(File.ReadAllText(Path.Combine(root, "domicilios.json"))) ?? [])
+    internal static Domicilio[] CargarCatalogo(string root)
+    {
+        string local = Path.Combine(root, "domicilios-local.json");
+        string path = File.Exists(local) ? local : Path.Combine(root, "domicilios.json");
+        return (JsonSerializer.Deserialize<Domicilio[]>(File.ReadAllText(path)) ?? [])
             .Select(row => new Domicilio(Mayusculas(row.Estado), Mayusculas(row.Municipio), Mayusculas(row.Colonia), row.Cp.Trim()))
             .Distinct().ToArray();
+    }
 
     internal static string Mayusculas(string value) => value.Trim().ToUpperInvariant();
 

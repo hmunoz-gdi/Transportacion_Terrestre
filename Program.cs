@@ -3,6 +3,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Transportacion;
 
+if (args.Length == 1 && args[0] == "actualizar-domicilios")
+{
+    Environment.ExitCode = await CatalogoPostal.Actualizar(Directory.GetCurrentDirectory());
+    return;
+}
+
 bool recuperar = args.Length == 2 && args[0] == "restablecer-admin";
 bool importarUnidades = args.Length > 0 && args[0] == "importar-unidades";
 bool importarDatos = args.Length > 0 && args[0] == "importar-datos-permisionarios";

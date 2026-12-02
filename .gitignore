@@ -3,3 +3,7 @@ obj/
 .vs/
 *.user
 appsettings.Local.json
+
+# Catálogo postal descargado para uso local y sus respaldos
+domicilios-local.json
+domicilios-respaldo-*.json

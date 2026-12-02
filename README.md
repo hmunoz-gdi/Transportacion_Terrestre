@@ -117,6 +117,12 @@ Desde el menú lateral **Reportes**, filtra por número económico, agrupación,
 
 Los perfiles personalizados requieren **Reportes → Consultar** y el permiso de consulta del módulo cuyos datos se mostrarán.
 
+## Actualizar el catálogo de domicilios
+
+Con acceso a Internet, ejecuta `dotnet run -- actualizar-domicilios` desde la carpeta que contiene `Transportacion.csproj`. El comando descarga Ciudad de México y Estado de México desde [Correos de México](https://www.correosdemexico.gob.mx/sslservicios/consultacp/CodigoPostal_Exportar.aspx). Incluye colonias, pueblos, barrios y otros asentamientos con código postal. Verifica que estén presentes las 16 alcaldías y los 125 municipios.
+
+El resultado se guarda en `domicilios-local.json` para uso local y conserva las entradas previas. Si ya existe un catálogo local, se genera un respaldo antes de reemplazarlo. Reinicia la aplicación para cargarlo. Las sugerencias funcionan dentro de la red local sin acceso externo una vez descargado. El archivo de muestra `domicilios.json` sirve mientras no exista un catálogo local.
+
 ## Reglas de captura
 
 En fichas de padrón, **Enter** mueve el foco al siguiente campo. En observaciones, **Mayús+Enter** inserta un salto de línea. Los datos de texto del padrón se guardan en mayúsculas. Los teléfonos y correos son opcionales. Los correos se capturan, guardan y muestran con su escritura original.
