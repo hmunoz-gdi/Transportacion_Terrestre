@@ -193,22 +193,35 @@ public static class Asignaciones
         string start = edit ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action={target}>{Vista.Csrf(http)}" : "<section class=\"panel datos-padron\">";
         string end = edit ? "<div class=actions><button>Guardar</button></div></form>" : "</section>";
         if (drivers && edit) end += "<script src=/domicilio.js?v=editable defer></script>";
-        string fields = string.Concat((drivers ? DatosOperador : DatosUnidad).Select(field =>
+        string RenderCampo(Campo field)
         {
             string value = details.GetValueOrDefault(field.Clave, "");
             if (field.Clave is "estado" or "municipio" or "colonia" or "cp")
                 return Permisionarios.CampoDomicilio(field.Etiqueta, field.Clave, value, edit);
+            if (edit && field.Clave == "tipoTia")
+                return Vista.Campo(field.Etiqueta, field.Clave, value, max: field.Maximo,
+                    atributos: "list='tipos-tia' autocomplete=off") +
+                    "<datalist id=tipos-tia><option value=F1></option><option value=F2></option></datalist>";
             return field.Tipo switch
             {
                 "checkbox" => $"<label class=check><input type=checkbox name='{field.Clave}' value=1 {(value == "1" ? "checked" : "")} {(edit ? "" : "disabled")}>{field.Etiqueta}</label>",
                 "textarea" => $"<label class=wide>{field.Etiqueta}<textarea name='{field.Clave}' maxlength={field.Maximo} {attr}>{Vista.E(value)}</textarea></label>",
                 _ => Vista.Campo(field.Etiqueta, field.Clave, value, field.Tipo, field.Maximo, attr)
             };
-        }));
+        }
+
+        static bool EsApellido(Campo field) => field.Clave is "paterno" or "materno";
+        string name = Vista.Campo(drivers ? "Nombre" : "Modelo", "nombre", row.Nombre, max: 150,
+            atributos: $"{(!drivers && row.Id != 0 && row.Nombre.Length == 0 ? "" : "required")} {attr}");
+        string names = drivers ? $"""
+            <div class="grid fila-nombre">{name}{string.Concat(DatosOperador.Where(EsApellido).Select(RenderCampo))}</div>
+            """ : "";
+        string fields = string.Concat((drivers ? DatosOperador.Where(field => !EsApellido(field)) : DatosUnidad)
+            .Select(RenderCampo));
         return $"""
             {start}<h2>{(row.Id == 0 ? (drivers ? "Registrar operador" : "Registrar unidad") : Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers))))}</h2>
-            {status}<div class=grid>
-            {Vista.Campo(drivers ? "Nombre" : "Modelo", "nombre", row.Nombre, max: 150, atributos: $"{(!drivers && row.Id != 0 && row.Nombre.Length == 0 ? "" : "required")} {attr}")}
+            {status}{names}<div class=grid>
+            {(drivers ? "" : name)}
             {Vista.Campo(drivers ? "Número de licencia" : "Placa", "referencia", row.Referencia, max: 50, atributos: $"required {attr}")}
             {Vista.Campo(drivers ? "Vigencia de licencia" : "Vigencia de tarjeta de circulación", "vigencia",
                 row.Vigencia?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "date", atributos: attr)}

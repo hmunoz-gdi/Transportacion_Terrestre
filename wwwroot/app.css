@@ -90,6 +90,8 @@
 
 .datos-permisionario>.grid{align-items:start}
 .datos-permisionario>.grid+.grid{margin-top:14px}
-.datos-permisionario>.fila-nombre{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.datos-padron .fila-nombre{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 .datos-permisionario>.fila-identificacion{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
 .datos-permisionario #rfc-usar[hidden]{display:none}
+
+.datos-padron>.fila-nombre{margin-bottom:14px}
