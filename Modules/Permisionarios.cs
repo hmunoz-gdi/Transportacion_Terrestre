@@ -19,6 +19,7 @@ public static class Permisionarios
     private static readonly Regex EconomicoValido = new(@"^[A-Z0-9-]{1,10}$", RegexOptions.NonBacktracking);
     private static readonly Regex PermisoValido = new(@"^[A-ZÑ0-9 ./_-]{1,50}$", RegexOptions.NonBacktracking);
     private static readonly Regex TelefonoValido = new(@"^[0-9]{10}$", RegexOptions.NonBacktracking);
+    private static readonly Regex CurpValida = new(@"^[A-Z0-9]{18}$", RegexOptions.NonBacktracking);
     private static readonly Regex RfcValido = new(@"^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$", RegexOptions.NonBacktracking);
     private static readonly Regex CorreoValido = new(@"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$", RegexOptions.NonBacktracking);
 
@@ -85,6 +86,7 @@ public static class Permisionarios
             row.Cp = Leer("cp");
             row.Calle = Leer("calle");
             row.Rfc = Leer("rfc");
+            row.Curp = Leer("curp");
             row.Permiso = Leer("permiso");
             row.Convenio = Leer("convenio");
             row.Genero = Leer("genero");
@@ -107,6 +109,8 @@ public static class Permisionarios
                 error += " Selecciona una agrupación de la lista.";
             if (row.Rfc.Length > 0 && !RfcValido.IsMatch(row.Rfc))
                 error += " El RFC debe tener 13 caracteres para persona física o 12 para persona moral, incluido el sufijo fiscal.";
+            if (row.Curp.Length > 0 && !CurpValida.IsMatch(row.Curp))
+                error += " La CURP debe contener 18 letras o dígitos, sin espacios.";
             if (phones.Length > 10) error += " El máximo es de 10 teléfonos.";
             if (phones.Any(phone => !TelefonoValido.IsMatch(phone)))
                 error += " Corrige o quita los teléfonos que no tengan exactamente 10 dígitos.";
@@ -242,22 +246,27 @@ public static class Permisionarios
             edit ? $"<label>{label}<select name={key} data-value='{Vista.E(Mayusculas(value))}' {extra}></select></label>"
                 : Vista.Campo(label, key, value, atributos: attr);
         string fields = $"""
-            <div class=grid>
+            <div class=datos-permisionario><div class=grid>
             {Vista.Campo("Número económico", "economico", row.Economico, max: 10, atributos: $"required pattern='[-A-Za-z0-9]{{1,10}}' {attr}")}
+            </div><div class="grid fila-nombre">
             {Vista.Campo("Nombre", "nombre", row.Nombre, max: 90, atributos: $"required {attr}")}
             {Vista.Campo("Apellido paterno", "paterno", row.Paterno, max: 90, atributos: attr)}
             {Vista.Campo("Apellido materno", "materno", row.Materno, max: 90, atributos: attr)}
+            </div><div class=grid>
             {(edit ? SelectorAgrupacion(Mayusculas(row.Agrupacion)) : Vista.Campo("Agrupación", "agrupacion", row.Agrupacion, atributos: attr))}
             {(edit ? SelectorGenero(row.Genero) : Vista.Campo("Género", "genero", row.Genero, atributos: attr))}
             {Vista.Campo("Fecha de alta", "alta", row.Alta?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ??
                 (row.Id == 0 ? "Automática al guardar" : "Sin fecha registrada"), atributos: "readonly")}
             {Vista.Campo("Fecha de nacimiento", "nacimiento", row.Nacimiento?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
+            </div><div class="grid fila-identificacion">
             <div>{Vista.Campo("RFC", "rfc", row.Rfc, max: 13, atributos: attr)}
             {(edit ? "<small id=rfc-sugerencia aria-live=polite></small><button id=rfc-usar class=quiet type=button hidden>Usar base sugerida</button>" : "")}</div>
+            {Vista.Campo("CURP", "curp", row.Curp, max: 18, atributos: $"pattern='[A-Za-z0-9]{{18}}' {attr}")}
+            </div><div class=grid>
             {Vista.Campo("Número de permiso", "permiso", row.Permiso, max: 50, atributos: attr)}
             {Vista.Campo("Número de contrato o convenio", "convenio", row.Convenio, max: 50, atributos: attr)}
             {Vista.Campo("Vigencia del permiso", "vigencia", row.Vigencia?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
-            </div><h2 class=actions>Domicilio</h2><div class=grid>
+            </div></div><h2 class=actions>Domicilio</h2><div class=grid>
             {Address("Estado", "estado", row.Estado)}
             {Address("Municipio o alcaldía", "municipio", row.Municipio)}
             {Address("Colonia", "colonia", row.Colonia)}

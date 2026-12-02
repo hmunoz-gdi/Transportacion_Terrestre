@@ -366,6 +366,11 @@ namespace Transportacion.Migraciones
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Curp")
+                        .IsRequired()
+                        .HasMaxLength(18)
+                        .HasColumnType("character varying(18)");
+
                     b.Property<string>("Economico")
                         .IsRequired()
                         .HasColumnType("text");

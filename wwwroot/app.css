@@ -87,3 +87,9 @@
 .economico-ficha{margin:0 0 18px}
 .economico-ficha small{font-weight:650}
 .economico-ficha h2{margin:0;color:var(--green);font-size:clamp(2.25rem,6vw,3.5rem);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.datos-permisionario>.grid{align-items:start}
+.datos-permisionario>.grid+.grid{margin-top:14px}
+.datos-permisionario>.fila-nombre{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.datos-permisionario>.fila-identificacion{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+.datos-permisionario #rfc-usar[hidden]{display:none}

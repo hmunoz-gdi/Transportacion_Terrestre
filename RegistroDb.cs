@@ -29,6 +29,7 @@ public sealed class RegistroDb(DbContextOptions<RegistroDb> options) : IdentityD
         model.Entity<Asignacion>().HasIndex(row => new { row.PermisionarioId, row.Tipo, row.Baja });
         model.Entity<Asignacion>().Property(row => row.Detalles).HasColumnType("jsonb").HasDefaultValue("{}");
         model.Entity<Asignacion>().HasOne<Permisionario>().WithMany().HasForeignKey(row => row.PermisionarioId);
+        model.Entity<Permisionario>().Property(row => row.Curp).HasMaxLength(18);
         model.Entity<Permisionario>().Property(row => row.Convenio).HasMaxLength(50);
         model.Entity<Permisionario>().Property(row => row.Genero).HasMaxLength(6);
         model.Entity<Permisionario>().HasIndex(row => row.Economico);
@@ -51,6 +52,7 @@ public sealed class Permisionario
     public string Cp { get; set; } = "";
     public string Calle { get; set; } = "";
     public string Rfc { get; set; } = "";
+    public string Curp { get; set; } = "";
     public DateOnly? Nacimiento { get; set; }
     public DateOnly? Alta { get; set; }
     public string Permiso { get; set; } = "";
