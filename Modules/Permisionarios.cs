@@ -273,7 +273,7 @@ public static class Permisionarios
         }
         string attr = edit ? "" : "readonly";
         string fields = $"""
-            <div class=datos-permisionario><div class=grid>
+            <div class=datos-permisionario><fieldset class=ficha-grupo><legend>Datos personales</legend><div class=grid>
             {Vista.Campo("Número económico", "economico", row.Economico, max: 10, atributos: $"required pattern='[-A-Za-z0-9]{{1,10}}' {attr}")}
             </div><div class="grid fila-nombre">
             {Vista.Campo("Nombre", "nombre", row.Nombre, max: 90, atributos: $"required {attr}")}
@@ -285,24 +285,31 @@ public static class Permisionarios
             {Vista.Campo("Fecha de alta", "alta", row.Alta?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ??
                 (row.Id == 0 ? "Automática al guardar" : "Sin fecha registrada"), atributos: "readonly")}
             {Vista.Campo("Fecha de nacimiento", "nacimiento", row.Nacimiento?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
-            </div><div class="grid fila-identificacion">
+            </div></fieldset>
+            <fieldset class=ficha-grupo><legend>Identificación fiscal y personal</legend><div class="grid fila-identificacion">
             <div>{Vista.Campo("RFC", "rfc", row.Rfc, max: 13, atributos: attr)}
             {(edit ? "<small id=rfc-sugerencia aria-live=polite></small><button id=rfc-usar class=quiet type=button hidden>Usar base sugerida</button>" : "")}</div>
             {Vista.Campo("CURP", "curp", row.Curp, max: 18, atributos: $"pattern='[A-Za-z0-9]{{18}}' {attr}")}
-            </div><div class=grid>
+            </div></fieldset>
+            <fieldset class=ficha-grupo><legend>Permiso y convenio</legend><div class=grid>
             {Vista.Campo("Número de permiso", "permiso", row.Permiso, max: 50, atributos: attr)}
             {Vista.Campo("Número de contrato o convenio", "convenio", row.Convenio, max: 50, atributos: attr)}
             {Vista.Campo("Vigencia del permiso", "vigencia", row.Vigencia?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
-            </div></div><h2 class=actions>Domicilio</h2><div class=grid>
+            </div></fieldset>
+            <fieldset class=ficha-grupo><legend>Domicilio</legend><div class=grid>
             {CampoDomicilio("Estado", "estado", row.Estado, edit)}
             {CampoDomicilio("Municipio o alcaldía", "municipio", row.Municipio, edit)}
             {CampoDomicilio("Colonia", "colonia", row.Colonia, edit)}
             {CampoDomicilio("Código postal", "cp", row.Cp, edit)}
             {Vista.Campo("Calle", "calle", row.Calle, atributos: attr)}
-            </div><h2 class=actions>Contacto y observaciones</h2><p class=hint>Los contactos son opcionales. Pulsa Guardar en la ficha para confirmar los cambios.</p><div class=contacto-columnas>
+            </div></fieldset>
+            <fieldset class=ficha-grupo><legend>Contacto</legend><p class=hint>Los contactos son opcionales. Pulsa Guardar en la ficha para confirmar los cambios.</p><div class=contacto-columnas>
             {Cuadricula("telefonos", "Teléfono", row.Telefonos, edit, true, phones)}
             {Cuadricula("correos", "Correo", row.Correos, edit, false, mails)}
-            <label class=wide>Observaciones<textarea name=observaciones maxlength=1000 {attr}>{Vista.E(row.Observaciones)}</textarea></label></div>
+            </div></fieldset>
+            <fieldset class=ficha-grupo><legend>Observaciones</legend>
+            <textarea aria-label=Observaciones name=observaciones maxlength=1000 {attr}>{Vista.E(row.Observaciones)}</textarea>
+            </fieldset></div>
             """;
         string end = edit && row.Id > 0
             ? $"<details class=panel><summary>Dar de baja</summary><form method=post action=/permisionarios/{row.Id}/baja>{Vista.Csrf(http)}<p>El expediente se conservará para consulta.</p><button>Confirmar baja</button></form></details>"

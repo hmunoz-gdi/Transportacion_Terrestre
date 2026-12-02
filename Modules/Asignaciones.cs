@@ -210,22 +210,35 @@ public static class Asignaciones
             };
         }
 
-        static bool EsApellido(Campo field) => field.Clave is "paterno" or "materno";
+        var configuration = (drivers ? DatosOperador : DatosUnidad).ToDictionary(field => field.Clave);
+        string Campos(params string[] names) => string.Concat(names.Select(key => RenderCampo(configuration[key])));
+        string Grupo(string title, string content, string layout = "grid") =>
+            $"<fieldset class=ficha-grupo><legend>{title}</legend><div class='{layout}'>{content}</div></fieldset>";
         string name = Vista.Campo(drivers ? "Nombre" : "Modelo", "nombre", row.Nombre, max: 150,
             atributos: $"{(!drivers && row.Id != 0 && row.Nombre.Length == 0 ? "" : "required")} {attr}");
-        string names = drivers ? $"""
-            <div class="grid fila-nombre">{name}{string.Concat(DatosOperador.Where(EsApellido).Select(RenderCampo))}</div>
-            """ : "";
-        string fields = string.Concat((drivers ? DatosOperador.Where(field => !EsApellido(field)) : DatosUnidad)
-            .Select(RenderCampo));
+        string reference = Vista.Campo(drivers ? "Número de licencia" : "Placa", "referencia", row.Referencia, max: 50,
+            atributos: $"required {attr}");
+        string date = Vista.Campo(drivers ? "Vigencia de licencia" : "Vigencia de tarjeta de circulación", "vigencia",
+            row.Vigencia?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "date", atributos: attr);
+
+        string sections = drivers
+            ? Grupo("Datos personales", $"""
+                <div class="grid fila-nombre">{name}{Campos("paterno", "materno")}</div>
+                <div class=grid>{Campos("curp", "vigenciaCurp", "alta")}</div>
+                """, "grupo-filas")
+                + Grupo("Licencia y TIA", reference + date + Campos("tipoTia", "numeroTia", "vigenciaApto"))
+                + Grupo("Domicilio", Campos("estado", "municipio", "colonia", "cp", "calle", "localidad", "vigenciaComprobante"))
+                + Grupo("Observaciones", Campos("observaciones"))
+            : Grupo("Identificación de la unidad", Campos("tipoUnidad", "marca") + name + reference + Campos("serie"))
+                + Grupo("Documentación y tenencia", Campos("numeroFactura", "tarjeta") + date +
+                    Campos("anioTenencia", "factura", "tenencia"))
+                + Grupo("Seguro", Campos("poliza", "vigenciaSeguro", "seguro"))
+                + Grupo("Revista y verificaciones", Campos("ambiental", "mecanica", "revista"))
+                + Grupo("Sustitución", Campos("fechaSustitucion", "sustitucion"));
+
         return $"""
             {start}<h2>{(row.Id == 0 ? (drivers ? "Registrar operador" : "Registrar unidad") : Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers))))}</h2>
-            {status}{names}<div class=grid>
-            {(drivers ? "" : name)}
-            {Vista.Campo(drivers ? "Número de licencia" : "Placa", "referencia", row.Referencia, max: 50, atributos: $"required {attr}")}
-            {Vista.Campo(drivers ? "Vigencia de licencia" : "Vigencia de tarjeta de circulación", "vigencia",
-                row.Vigencia?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "date", atributos: attr)}
-            {fields}</div>{end}
+            {status}{sections}{end}
             """;
     }
 

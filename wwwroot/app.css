@@ -31,7 +31,7 @@
 .contactos th{background:#edf4f0}
 .contactos tbody tr:nth-child(even){background:#f7faf8}
 .contactos tbody tr:last-child td{border-bottom:0}
-@container formulario-ficha (max-width:480px){.contacto-columnas{grid-template-columns:minmax(0,1fr)}}
+@container formulario-ficha (max-width:505px){.contacto-columnas{grid-template-columns:minmax(0,1fr)}}
 .contactos .contact-action,.contactos [data-remove]{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .contactos .contact-action{width:1%}
 .captura-contacto{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:7px;margin-bottom:8px}
@@ -95,12 +95,18 @@
 .economico-ficha small{font-weight:650}
 .economico-ficha h2{margin:0;color:var(--green);font-size:clamp(2.25rem,6vw,3.5rem);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
-.datos-permisionario>.grid{align-items:start}
-.datos-permisionario>.grid+.grid{margin-top:14px}
+.ficha-grupo .grid{align-items:start}
+.ficha-grupo .grid+.grid{margin-top:14px}
 .datos-padron .fila-nombre{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
-.datos-permisionario>.fila-identificacion{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+.datos-permisionario .fila-identificacion{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
 .datos-permisionario #rfc-usar[hidden]{display:none}
 
 .datos-padron>.fila-nombre{margin-bottom:14px}
 
 .datos-padron{container:formulario-ficha / inline-size}
+
+
+.ficha-grupo{min-width:0;margin:0 0 16px;padding:10px clamp(10px,2vw,16px) 14px;border:1px solid var(--border);border-radius:10px;background:#f8fbf9}
+.ficha-grupo legend{max-width:100%;padding:4px 9px;border-radius:6px;background:#e2f0e8;color:var(--green);font-size:.92rem;font-weight:750;overflow-wrap:anywhere}
+.ficha-grupo:last-child{margin-bottom:0}
+.ficha-grupo textarea{display:block}
