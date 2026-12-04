@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Transportacion;
@@ -14,9 +15,13 @@ public static class ArbolPermisionarios
     internal static string Panel() => """
         <aside class=arbol-informacion aria-labelledby=arbol-titulo>
             <h2 id=arbol-titulo>Árbol de información</h2>
-            <div data-arbol data-url="/permisionarios/arbol" aria-busy=true>Consultando permisionarios…</div>
+            <label class=arbol-busqueda>Número económico o nombre
+                <input type=search data-buscar-arbol maxlength=150 autocomplete=off aria-controls=arbol-resultados>
+            </label>
+            <p data-arbol-vacio role=status hidden>Sin coincidencias.</p>
+            <div id=arbol-resultados data-arbol data-url="/permisionarios/arbol" aria-busy=true>Consultando permisionarios…</div>
             <noscript><p>Consulta las fichas desde <a href=/permisionarios>Permisionarios</a>.</p></noscript>
-        </aside><script src=/arbol-permisionarios.js defer></script>
+        </aside><script src="/arbol-permisionarios.js?v=unidades" defer></script>
         """;
 
     private static async Task<IResult> Listado(RegistroDb db, HttpContext http, CancellationToken token)
@@ -33,14 +38,14 @@ public static class ArbolPermisionarios
             string status = row.Baja is null ? "" : "<span class=arbol-baja> · Baja</span>";
             string label = $"<strong>{economic}</strong> {name}{status}";
             return children ? $"""
-                <li><details data-rama='{row.Id}'>
+                <li data-economico="{economic}" data-nombre="{name}"><details data-rama='{row.Id}'>
                     <summary>{label}</summary>
                     <div class=arbol-rama>
                         <a href='/permisionarios/{row.Id}'>Ver ficha de {economic}</a>
                         <div data-hijos data-url='/permisionarios/arbol/{row.Id}'></div>
                     </div>
                 </details></li>
-                """ : $"<li><a href='/permisionarios/{row.Id}'>{label}</a></li>";
+                """ : $"""<li data-economico="{economic}" data-nombre="{name}"><a href='/permisionarios/{row.Id}'>{label}</a></li>""";
         }));
         return Fragmento($"<ul class=arbol-lista>{rows}</ul>");
     }
@@ -57,22 +62,45 @@ public static class ArbolPermisionarios
                 ((drivers && row.Tipo == "taxistas") || (vehicles && row.Tipo == "unidades")))
             .OrderBy(row => row.Nombre).ThenBy(row => row.Id).ToListAsync(token);
 
-        string RamaTipo(string type, string label, string url, bool isDriver)
+        var porUnidad = active.Where(row => row.Tipo == "taxistas")
+            .ToLookup(row => Asignaciones.UnidadVinculada(row) ?? "");
+        var unidades = active.Where(row => row.Tipo == "unidades").ToList();
+        var idsVisibles = unidades.Select(row => row.Id.ToString(CultureInfo.InvariantCulture)).ToHashSet();
+
+        string Operadores(IEnumerable<Asignacion> rows)
         {
-            string links = string.Concat(active.Where(row => row.Tipo == type).Select(row =>
-            {
-                string name = Asignaciones.NombreVisible(row, isDriver);
-                string entry = isDriver ? name : string.Join(" · ", new[] { row.Referencia, name }.Where(s => s.Length > 0));
-                return $"<li><a href='/permisionarios/{id}/{url}/{row.Id}'>{Vista.E(Permisionarios.Mayusculas(entry))}</a></li>";
-            }));
-            return $"""
-                <section class=arbol-grupo><h3>{label}</h3>
-                {(links.Length > 0 ? $"<ul>{links}</ul>" : "<p>Sin registros activos.</p>")}
-                </section>
-                """;
+            string links = string.Concat(rows.Select(row =>
+                $"<li><a href='/permisionarios/{id}/operadores/{row.Id}'>{Vista.E(Asignaciones.NombreVisible(row, true))}</a></li>"));
+            return links.Length > 0 ? $"<ul>{links}</ul>" : "<p>Sin operadores activos.</p>";
         }
-        string content = (vehicles ? RamaTipo("unidades", "Unidades vehiculares activas", "unidades", false) : "")
-            + (drivers ? RamaTipo("taxistas", "Operadores activos", "operadores", true) : "");
+
+        string content = "";
+        if (vehicles)
+        {
+            string ramas = string.Concat(unidades.Select(row =>
+            {
+                string name = Asignaciones.NombreVisible(row, false);
+                string label = Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
+                string link = $"<a href='/permisionarios/{id}/unidades/{row.Id}'>Ver ficha de la unidad</a>";
+                return drivers ? $"""
+                    <li><details><summary>{label}</summary><div class=arbol-rama>
+                    {link}{Operadores(porUnidad[row.Id.ToString(CultureInfo.InvariantCulture)])}
+                    </div></details></li>
+                    """ : $"<li><a href='/permisionarios/{id}/unidades/{row.Id}'>{label}</a></li>";
+            }));
+            content = ramas.Length > 0 ? $"<section class=arbol-grupo><h3>Unidades activas</h3><ul>{ramas}</ul></section>"
+                : "<p class=arbol-grupo>Sin unidades activas.</p>";
+        }
+        if (drivers)
+        {
+            var restantes = porUnidad.Where(grupo => !idsVisibles.Contains(grupo.Key)).SelectMany(grupo => grupo).ToList();
+            if (restantes.Count > 0)
+            {
+                string title = vehicles ? "Operadores sin unidad activa" : "Operadores activos";
+                content += $"<section class=arbol-grupo><h3>{title}</h3>{Operadores(restantes)}</section>";
+            }
+            else if (!vehicles) content = "<p>Sin operadores activos.</p>";
+        }
         return Fragmento(content);
     }
 

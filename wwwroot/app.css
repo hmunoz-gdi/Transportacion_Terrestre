@@ -49,6 +49,9 @@
 .contenido-con-arbol main{grid-area:contenido;width:100%;min-width:0;margin:0 auto}
 .arbol-informacion{grid-area:arbol;min-width:0;align-self:start;position:sticky;top:0;max-height:100svh;overflow:auto;background:#fff;border-right:1px solid var(--border);padding:20px 16px;overflow-wrap:anywhere}
 .arbol-informacion h2{margin-bottom:10px}
+.arbol-busqueda{margin-bottom:12px}
+.arbol-grupo summary{cursor:pointer}
+.arbol-lista [hidden]{display:none}
 .arbol-lista,.arbol-grupo ul{list-style:none;padding:0;margin:0}
 .arbol-lista>li{border-top:1px solid var(--border);padding:9px 0}
 .arbol-lista summary{margin:0;font-size:.92rem}
