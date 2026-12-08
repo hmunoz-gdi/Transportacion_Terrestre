@@ -146,10 +146,7 @@ public static class Asignaciones
         string list = string.Concat(rows.Select(row =>
             $"<li><a href={route}/{row.Id}>{Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers)))}</a><small>{Vista.E(Permisionarios.Mayusculas(row.Referencia))} · {(row.Baja is null ? "Activo" : "Baja")}</small></li>"));
         string target = registro == 0 ? route : $"{route}/{registro}";
-        var unidades = drivers && Perfiles.Puede(http.User, "Unidades.Consultar")
-            ? await UnidadesActivas(db, id).OrderBy(unit => unit.Referencia).ToListAsync()
-            : null;
-        string form = registro == 0 && !edit ? "" : Formulario(http, current, drivers, edit, target, invalid is not null, unidades);
+        string form = registro == 0 && !edit ? "" : Formulario(http, current, drivers, edit, target, invalid is not null);
         string photo = registro == 0 ? (edit ? "<p class=hint>Guarda el registro para agregar su fotografía.</p>" : "") : Fotografias.Panel(http, target + "/foto", edit, id, registro, type);
         string history = registro == 0 ? "" :
             $"<p><a href='{target}/historial'>Historial de la ficha</a></p>";
@@ -178,11 +175,6 @@ public static class Asignaciones
     private static Dictionary<string, string> LeerDetalles(Asignacion row) =>
         JsonSerializer.Deserialize<Dictionary<string, string>>(row.Detalles) ?? [];
 
-    private static IQueryable<Asignacion> UnidadesActivas(RegistroDb db, long id) =>
-        db.Asignaciones.AsNoTracking().Where(unit => unit.PermisionarioId == id && unit.Tipo == "unidades" && unit.Baja == null);
-
-    internal static string? UnidadVinculada(Asignacion operador) => LeerDetalles(operador).GetValueOrDefault("unidadId");
-
     internal static string NombreVisible(Asignacion row, bool drivers)
     {
         var details = LeerDetalles(row);
@@ -193,7 +185,7 @@ public static class Asignaciones
                 : $"{details.GetValueOrDefault("marca")} {row.Nombre}".Trim();
     }
 
-    private static string Formulario(HttpContext http, Asignacion row, bool drivers, bool edit, string target, bool invalid, List<Asignacion>? unidades)
+    private static string Formulario(HttpContext http, Asignacion row, bool drivers, bool edit, string target, bool invalid)
     {
         var details = LeerDetalles(row);
         string status = invalid ? "<p class=alert role=alert>Verifica los campos requeridos, fechas y longitudes.</p>" : "";
@@ -229,27 +221,11 @@ public static class Asignaciones
         string date = Vista.Campo(drivers ? "Vigencia de licencia" : "Vigencia de tarjeta de circulación", "vigencia",
             row.Vigencia?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "date", atributos: attr);
 
-        string unidad = "";
-        if (unidades is not null)
-        {
-            string? seleccion = UnidadVinculada(row);
-            var opciones = string.Concat(unidades.Select(unit =>
-                $"<option value='{unit.Id}' {(seleccion == unit.Id.ToString(CultureInfo.InvariantCulture) ? "selected" : "")}>{Vista.E(unit.Referencia)}</option>"));
-            bool inactiva = seleccion is not null && !unidades.Any(unit => unit.Id.ToString(CultureInfo.InvariantCulture) == seleccion);
-            string anterior = inactiva ? $"<option value='{Vista.E(seleccion)}' selected>UNIDAD ANTERIOR NO DISPONIBLE</option>" : "";
-            unidad = edit
-                ? $"<label>Unidad vehicular<select name=unidadId><option value=''>SIN UNIDAD ASIGNADA</option>{anterior}{opciones}</select></label>"
-                : Vista.Campo("Unidad vehicular", "unidadId",
-                    unidades.FirstOrDefault(unit => unit.Id.ToString(CultureInfo.InvariantCulture) == seleccion)?.Referencia
-                        ?? (inactiva ? "UNIDAD ANTERIOR NO DISPONIBLE" : "SIN UNIDAD ASIGNADA"), atributos: "readonly");
-        }
-
         string sections = drivers
             ? Grupo("Datos personales", $"""
                 <div class="grid fila-nombre">{name}{Campos("paterno", "materno")}</div>
                 <div class=grid>{Campos("curp", "vigenciaCurp", "alta")}</div>
                 """, "grupo-filas")
-                + (unidad.Length > 0 ? Grupo("Asignación vehicular", unidad) : "")
                 + Grupo("Licencia y TIA", reference + date + Campos("tipoTia", "numeroTia", "vigenciaApto"))
                 + Grupo("Domicilio", Campos("estado", "municipio", "colonia", "cp", "calle", "localidad", "vigenciaComprobante"))
                 + Grupo("Observaciones", Campos("observaciones"))
@@ -326,20 +302,6 @@ public static class Asignaciones
             var address = new Permisionarios.Domicilio(details.GetValueOrDefault("estado", ""), details.GetValueOrDefault("municipio", ""),
                 details.GetValueOrDefault("colonia", ""), details.GetValueOrDefault("cp", ""));
             valid &= Permisionarios.DomicilioValido(address);
-            string? anterior = UnidadVinculada(row);
-            string? unidad = anterior;
-            if (Perfiles.Puede(http.User, "Unidades.Consultar") && form.ContainsKey("unidadId"))
-            {
-                unidad = form["unidadId"].ToString();
-                if (unidad.Length > 0 && unidad != anterior)
-                {
-                    bool disponible = long.TryParse(unidad, NumberStyles.None, CultureInfo.InvariantCulture, out long unitId)
-                        && await UnidadesActivas(db, id).AnyAsync(unit => unit.Id == unitId);
-                    valid &= disponible;
-                    unidad = disponible ? unitId.ToString(CultureInfo.InvariantCulture) : anterior;
-                }
-            }
-            if (!string.IsNullOrEmpty(unidad)) details["unidadId"] = unidad;
         }
         row.Detalles = JsonSerializer.Serialize(details);
         if (!valid) return await Panel(id, registro, type, http, db, null, row);

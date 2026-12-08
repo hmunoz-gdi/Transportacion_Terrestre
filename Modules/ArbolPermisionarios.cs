@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Transportacion;
@@ -62,16 +61,16 @@ public static class ArbolPermisionarios
                 ((drivers && row.Tipo == "taxistas") || (vehicles && row.Tipo == "unidades")))
             .OrderBy(row => row.Nombre).ThenBy(row => row.Id).ToListAsync(token);
 
-        var porUnidad = active.Where(row => row.Tipo == "taxistas")
-            .ToLookup(row => Asignaciones.UnidadVinculada(row) ?? "");
+        var operadores = active.Where(row => row.Tipo == "taxistas").ToList();
         var unidades = active.Where(row => row.Tipo == "unidades").ToList();
-        var idsVisibles = unidades.Select(row => row.Id.ToString(CultureInfo.InvariantCulture)).ToHashSet();
+        bool anidarOperadores = drivers && unidades.Count == 1;
 
-        string Operadores(IEnumerable<Asignacion> rows)
+        string Operadores()
         {
-            string links = string.Concat(rows.Select(row =>
+            string links = string.Concat(operadores.Select(row =>
                 $"<li><a href='/permisionarios/{id}/operadores/{row.Id}'>{Vista.E(Asignaciones.NombreVisible(row, true))}</a></li>"));
-            return links.Length > 0 ? $"<ul>{links}</ul>" : "<p>Sin operadores activos.</p>";
+            string lista = links.Length > 0 ? $"<ul>{links}</ul>" : "<p>Sin operadores activos.</p>";
+            return $"<section class=arbol-grupo><h3>Operadores</h3>{lista}</section>";
         }
 
         string content = "";
@@ -82,25 +81,16 @@ public static class ArbolPermisionarios
                 string name = Asignaciones.NombreVisible(row, false);
                 string label = Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
                 string link = $"<a href='/permisionarios/{id}/unidades/{row.Id}'>Ver ficha de la unidad</a>";
-                return drivers ? $"""
+                return anidarOperadores ? $"""
                     <li><details><summary>{label}</summary><div class=arbol-rama>
-                    {link}{Operadores(porUnidad[row.Id.ToString(CultureInfo.InvariantCulture)])}
+                    {link}{Operadores()}
                     </div></details></li>
                     """ : $"<li><a href='/permisionarios/{id}/unidades/{row.Id}'>{label}</a></li>";
             }));
             content = ramas.Length > 0 ? $"<section class=arbol-grupo><h3>Unidades activas</h3><ul>{ramas}</ul></section>"
                 : "<p class=arbol-grupo>Sin unidades activas.</p>";
         }
-        if (drivers)
-        {
-            var restantes = porUnidad.Where(grupo => !idsVisibles.Contains(grupo.Key)).SelectMany(grupo => grupo).ToList();
-            if (restantes.Count > 0)
-            {
-                string title = vehicles ? "Operadores sin unidad activa" : "Operadores activos";
-                content += $"<section class=arbol-grupo><h3>{title}</h3>{Operadores(restantes)}</section>";
-            }
-            else if (!vehicles) content = "<p>Sin operadores activos.</p>";
-        }
+        if (drivers && !anidarOperadores) content += Operadores();
         return Fragmento(content);
     }
 
