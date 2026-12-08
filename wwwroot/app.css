@@ -113,3 +113,5 @@
 .ficha-grupo legend{max-width:100%;padding:4px 9px;border-radius:6px;background:#e2f0e8;color:var(--green);font-size:.92rem;font-weight:750;overflow-wrap:anywhere}
 .ficha-grupo:last-child{margin-bottom:0}
 .ficha-grupo textarea{display:block}
+.ficha-acciones-grupos{margin-top:16px}
+.ficha-acciones-grupos .ficha-acciones{margin:0;padding:0;border:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}

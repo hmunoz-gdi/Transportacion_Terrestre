@@ -260,17 +260,21 @@ public static class Permisionarios
 
     private static IResult Ficha(HttpContext http, Permisionario row, bool edit, string error = "", string[]? phones = null, string[]? mails = null)
     {
-        string link = "";
+        string ficha = edit ? "<button type=submit>Guardar</button>" : "";
+        string relacionadas = "";
         if (row.Id > 0)
         {
-            link = $"<a class=button href=/permisionarios/{row.Id}/caratula>Carátula</a><a class=button href=/permisionarios/{row.Id}/historial>Historial de la ficha</a>";
+            ficha += $"<a class=button href=/permisionarios/{row.Id}/caratula>Carátula</a><a class=button href=/permisionarios/{row.Id}/historial>Historial de la ficha</a>";
             if (Perfiles.Puede(http.User, "Documentos.Consultar"))
-                link += $"<a class=button href=/permisionarios/{row.Id}/documentos>Documentos e historial</a>";
+                ficha += $"<a class=button href=/permisionarios/{row.Id}/documentos>Documentos e historial</a>";
             if (Perfiles.Puede(http.User, "Taxistas.Consultar"))
-                link += $"<a class=button href=/permisionarios/{row.Id}/operadores>Operadores</a>";
+                relacionadas += $"<a class=button href=/permisionarios/{row.Id}/operadores>Operadores</a>";
             if (Perfiles.Puede(http.User, "Unidades.Consultar"))
-                link += $"<a class=button href=/permisionarios/{row.Id}/unidades>Unidad Vehicular</a>";
+                relacionadas += $"<a class=button href=/permisionarios/{row.Id}/unidades>Unidad Vehicular</a>";
         }
+        string Caja(string titulo, string botones) => botones.Length == 0 ? "" :
+            $"<fieldset class=ficha-grupo><legend>{titulo}</legend><div class=ficha-acciones>{botones}</div></fieldset>";
+        string acciones = $"<div class=ficha-acciones-grupos>{Caja("Acciones de la ficha", ficha)}{Caja("Operadores y unidad vehicular", relacionadas)}</div>";
         string attr = edit ? "" : "readonly";
         string fields = $"""
             <div class=datos-permisionario><fieldset class=ficha-grupo><legend>Datos personales</legend><div class=grid>
@@ -315,8 +319,8 @@ public static class Permisionarios
             ? $"<details class=panel><summary>Dar de baja</summary><form method=post action=/permisionarios/{row.Id}/baja>{Vista.Csrf(http)}<p>El expediente se conservará para consulta.</p><button>Confirmar baja</button></form></details>"
             : "";
         string content = edit
-            ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action=/permisionarios/{row.Id}>{Vista.Csrf(http)}<input type=hidden name=contactos_en_filas value=1>{fields}<div class=ficha-acciones role=group aria-label=\"Acciones de la ficha\"><button type=submit>Guardar</button>{link}</div></form><script src=/domicilio.js?v=editable defer></script><script src=/permisionario.js defer></script>"
-            : $"<section class=\"panel datos-padron\">{fields}<div class=ficha-acciones role=group aria-label=\"Acciones de la ficha\">{link}</div></section>";
+            ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action=/permisionarios/{row.Id}>{Vista.Csrf(http)}<input type=hidden name=contactos_en_filas value=1>{fields}{acciones}</form><script src=/domicilio.js?v=editable defer></script><script src=/permisionario.js defer></script>"
+            : $"<section class=\"panel datos-padron\">{fields}{acciones}</section>";
         string photo = row.Id > 0
             ? Fotografias.Panel(http, $"/permisionarios/{row.Id}/foto", edit, row.Id)
             : "<section class=panel><h2>Fotografía</h2><p>Guarda primero la ficha para cargar una imagen.</p></section>";
