@@ -295,7 +295,7 @@ public static class Permisionarios
             {(edit ? "<small id=rfc-sugerencia aria-live=polite></small><button id=rfc-usar class=quiet type=button hidden>Usar base sugerida</button>" : "")}</div>
             {Vista.Campo("CURP", "curp", row.Curp, max: 18, atributos: $"pattern='[A-Za-z0-9]{{18}}' {attr}")}
             </div></fieldset>
-            <fieldset class=ficha-grupo><legend>Permiso y convenio</legend><div class=grid>
+            <fieldset class=ficha-grupo><legend>Permiso y convenio</legend><div class="grid fila-permiso">
             {Vista.Campo("Número de permiso", "permiso", row.Permiso, max: 50, atributos: attr)}
             {Vista.Campo("Número de contrato o convenio", "convenio", row.Convenio, max: 50, atributos: attr)}
             {Vista.Campo("Vigencia del permiso", "vigencia", row.Vigencia?.ToString("yyyy-MM-dd"), "date", atributos: attr)}

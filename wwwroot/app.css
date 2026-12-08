@@ -99,6 +99,7 @@
 .economico-ficha h2{margin:0;color:var(--green);font-size:clamp(2.25rem,6vw,3.5rem);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
 .ficha-grupo .grid{align-items:start}
+.fila-permiso > label{grid-row:span 2;grid-template-rows:subgrid}
 .ficha-grupo .grid+.grid{margin-top:14px}
 .datos-padron .fila-nombre{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 .datos-permisionario .fila-identificacion{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
