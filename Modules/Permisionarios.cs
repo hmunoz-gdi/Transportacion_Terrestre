@@ -20,7 +20,7 @@ public static class Permisionarios
     private static readonly Regex PermisoValido = new(@"^[A-ZÑ0-9 ./_-]{1,50}$", RegexOptions.NonBacktracking);
     private static readonly Regex TelefonoValido = new(@"^[0-9]{10}$", RegexOptions.NonBacktracking);
     private static readonly Regex CurpValida = new(@"^[A-Z0-9]{18}$", RegexOptions.NonBacktracking);
-    private static readonly Regex RfcValido = new(@"^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$", RegexOptions.NonBacktracking);
+    private static readonly Regex RfcValido = new(@"^[A-ZÑ&]{4}[0-9]{6}[A-Z0-9]{3}$", RegexOptions.NonBacktracking);
     private static readonly Regex CorreoValido = new(@"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$", RegexOptions.NonBacktracking);
 
     internal record Domicilio(string Estado, string Municipio, string Colonia, string Cp);
@@ -35,7 +35,7 @@ public static class Permisionarios
         if (!edit) return Vista.Campo(label, key, value, atributos: "readonly");
         string list = "domicilio-" + key;
         string attributes = $"list='{list}' autocomplete=off";
-        if (key == "cp") attributes += " inputmode=numeric pattern='[0-9]{5}'";
+        if (key == "cp") attributes += " inputmode=numeric pattern='[0-9]{5}' title='Captura exactamente 5 dígitos'";
         return Vista.Campo(label, key, value, max: key == "cp" ? 5 : 150, atributos: attributes) +
             $"<datalist id='{list}'></datalist>";
     }
@@ -121,7 +121,7 @@ public static class Permisionarios
             row.Convenio = Leer("convenio");
             row.Genero = Leer("genero");
             var phones = Contactos(form, "telefonos");
-            var mails = Contactos(form, "correos");
+            var mails = Contactos(form, "correos").Select(Mayusculas).ToArray();
             row.Telefonos = string.Join(", ", phones);
             row.Correos = string.Join(", ", mails);
             row.Observaciones = Leer("observaciones");
@@ -138,7 +138,7 @@ public static class Permisionarios
             if (row.Agrupacion.Length > 0 && row.Agrupacion != previousGroup && !Agrupaciones.Contains(row.Agrupacion))
                 error += " Selecciona una agrupación de la lista.";
             if (row.Rfc.Length > 0 && !EsRfcValido(row.Rfc))
-                error += " El RFC debe tener 13 caracteres para persona física o 12 para persona moral, incluido el sufijo fiscal.";
+                error += " El RFC debe tener exactamente 13 caracteres, incluido el sufijo fiscal.";
             if (row.Curp.Length > 0 && !EsCurpValida(row.Curp))
                 error += " La CURP debe contener 18 letras o dígitos, sin espacios.";
             if (phones.Length > 10) error += " El máximo es de 10 teléfonos.";
@@ -241,7 +241,7 @@ public static class Permisionarios
         var entries = submitted ?? Contactos(values);
         string input = phone
             ? Vista.Campo(label, name + "-captura", tipo: "tel", max: 10,
-                atributos: "data-entry inputmode=numeric pattern='[0-9]{10}' autocomplete=tel-national")
+                atributos: "data-entry inputmode=numeric pattern='[0-9]{10}' title='Captura exactamente 10 dígitos' autocomplete=tel-national")
             : Vista.Campo(label, name + "-captura", tipo: "email", max: 254, atributos: "data-entry autocomplete=email");
         string Row(string value) => edit
             ? $"<tr><td><span data-value>{Vista.E(value)}</span><input type=hidden name='{name}' value='{Vista.E(value)}'></td>" +
@@ -291,9 +291,9 @@ public static class Permisionarios
             {Vista.Campo("Fecha de nacimiento", "nacimiento", row.Nacimiento?.ToString("yyyy-MM-dd"), "date", atributos: attr)}
             </div></fieldset>
             <fieldset class=ficha-grupo><legend>Identificación fiscal y personal</legend><div class="grid fila-identificacion">
-            <div>{Vista.Campo("RFC", "rfc", row.Rfc, max: 13, atributos: attr)}
+            <div>{Vista.Campo("RFC", "rfc", row.Rfc, max: 13, atributos: $"pattern='[A-ZÑ&]{{4}}[0-9]{{6}}[A-Z0-9]{{3}}' title='Captura los 13 caracteres del RFC' {attr}")}
             {(edit ? "<small id=rfc-sugerencia aria-live=polite></small><button id=rfc-usar class=quiet type=button hidden>Usar base sugerida</button>" : "")}</div>
-            {Vista.Campo("CURP", "curp", row.Curp, max: 18, atributos: $"pattern='[A-Za-z0-9]{{18}}' {attr}")}
+            {Vista.Campo("CURP", "curp", row.Curp, max: 18, atributos: $"pattern='[A-Z0-9]{{18}}' title='Captura exactamente 18 caracteres' {attr}")}
             </div></fieldset>
             <fieldset class=ficha-grupo><legend>Permiso y convenio</legend><div class="grid fila-permiso">
             {Vista.Campo("Número de permiso", "permiso", row.Permiso, max: 50, atributos: attr)}
@@ -319,7 +319,7 @@ public static class Permisionarios
             ? $"<details class=panel><summary>Dar de baja</summary><form method=post action=/permisionarios/{row.Id}/baja>{Vista.Csrf(http)}<p>El expediente se conservará para consulta.</p><button>Confirmar baja</button></form></details>"
             : "";
         string content = edit
-            ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action=/permisionarios/{row.Id}>{Vista.Csrf(http)}<input type=hidden name=contactos_en_filas value=1>{fields}{acciones}</form><script src=/domicilio.js?v=editable defer></script><script src=/permisionario.js defer></script>"
+            ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action=/permisionarios/{row.Id}>{Vista.Csrf(http)}<input type=hidden name=contactos_en_filas value=1>{fields}{acciones}</form><script src=/domicilio.js?v=editable defer></script><script src=/permisionario.js?v=validaciones defer></script>"
             : $"<section class=\"panel datos-padron\">{fields}{acciones}</section>";
         string photo = row.Id > 0
             ? Fotografias.Panel(http, $"/permisionarios/{row.Id}/foto", edit, row.Id)

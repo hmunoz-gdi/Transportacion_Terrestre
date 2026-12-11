@@ -1,6 +1,6 @@
-document.addEventListener('input', event => {
+function convertirMayusculas(event) {
   const field = event.target;
-  if (!field.closest('[data-captura]') || !field.matches('input[type=text], textarea') || event.isComposing) return;
+  if (!field.closest('[data-captura]') || !field.matches('input[type=text], input[type=email], textarea') || event.isComposing) return;
   const { selectionStart, selectionEnd, value } = field;
   const upper = value.toLocaleUpperCase('es-MX');
   if (upper === value) return;
@@ -8,7 +8,10 @@ document.addEventListener('input', event => {
   if (selectionStart !== null && selectionEnd !== null)
     field.setSelectionRange(value.slice(0, selectionStart).toLocaleUpperCase('es-MX').length,
       value.slice(0, selectionEnd).toLocaleUpperCase('es-MX').length);
-});
+}
+
+document.addEventListener('input', convertirMayusculas);
+document.addEventListener('compositionend', convertirMayusculas);
 
 document.addEventListener('keydown', event => {
   const field = event.target;

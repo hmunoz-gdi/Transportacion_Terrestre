@@ -17,7 +17,7 @@ for (const grid of ficha.querySelectorAll('[data-contactos]')) {
   function agendar() {
     input.value = input.value.trim();
     if (!input.value) return true;
-    const value = input.value;
+    const value = input.type === 'email' ? input.value.toLocaleUpperCase('es-MX') : input.value;
     if (body.rows.length >= 10) input.setCustomValidity('Puedes agregar hasta 10 contactos de este tipo.');
     else if (input.type === 'email' && !/^[^@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(value))
       input.setCustomValidity('Captura un correo con un dominio válido.');
@@ -86,7 +86,7 @@ function sugerir() {
   hint.textContent = base
     ? 'Base sugerida: ' + base + '. Confirma con tu constancia fiscal y completa el sufijo oficial.'
     : 'Para sugerir la base, captura el nombre, ambos apellidos y la fecha de nacimiento.';
-  use.hidden = !base || rfc.value.trim().length >= 12;
+  use.hidden = !base || rfc.value.trim().length >= 13;
 }
 for (const field of fields) field.addEventListener('input', sugerir);
 use.addEventListener('click', () => {
