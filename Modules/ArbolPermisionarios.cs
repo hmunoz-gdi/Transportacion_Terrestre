@@ -79,18 +79,18 @@ public static class ArbolPermisionarios
             string ramas = string.Concat(unidades.Select(row =>
             {
                 string name = Asignaciones.NombreVisible(row, false);
-                string label = Vista.Icono("/unidades") + Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
-                string link = $"<a href='/permisionarios/{id}/unidades/{row.Id}'>Ver ficha de la unidad</a>";
-                return $"""
-                    <li><details><summary>{label}</summary><div class=arbol-rama>
-                    {link}{(anidarOperadores ? Operadores() : "")}
-                    </div></details></li>
-                    """;
+                string label = Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
+                string link = $"<a href='/permisionarios/{id}/unidades/{row.Id}'>{label}</a>";
+                return anidarOperadores ? $"""
+                    <li><details><summary>{link}</summary>
+                    <div class=arbol-rama>{Operadores()}</div>
+                    </details></li>
+                    """ : $"<li>{link}</li>";
             }));
             string lista = ramas.Length > 0 ? $"<ul>{ramas}</ul>" : "<p>Sin unidades activas.</p>";
             content = $"""
                 <details class=arbol-grupo>
-                    <summary><strong>Unidad Vehicular Activa</strong></summary>
+                    <summary>{Vista.Icono("/unidades")}<strong>Unidad Vehicular Activa</strong></summary>
                     <div class=arbol-rama>{lista}</div>
                 </details>
                 """;
