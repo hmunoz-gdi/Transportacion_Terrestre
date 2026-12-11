@@ -81,14 +81,19 @@ public static class ArbolPermisionarios
                 string name = Asignaciones.NombreVisible(row, false);
                 string label = Vista.Icono("/unidades") + Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
                 string link = $"<a href='/permisionarios/{id}/unidades/{row.Id}'>Ver ficha de la unidad</a>";
-                return anidarOperadores ? $"""
+                return $"""
                     <li><details><summary>{label}</summary><div class=arbol-rama>
-                    {link}{Operadores()}
+                    {link}{(anidarOperadores ? Operadores() : "")}
                     </div></details></li>
-                    """ : $"<li><a href='/permisionarios/{id}/unidades/{row.Id}'>{label}</a></li>";
+                    """;
             }));
-            content = ramas.Length > 0 ? $"<section class=arbol-grupo><h3>Unidades activas</h3><ul>{ramas}</ul></section>"
-                : "<p class=arbol-grupo>Sin unidades activas.</p>";
+            string lista = ramas.Length > 0 ? $"<ul>{ramas}</ul>" : "<p>Sin unidades activas.</p>";
+            content = $"""
+                <details class=arbol-grupo>
+                    <summary><strong>Unidad Vehicular Activa</strong></summary>
+                    <div class=arbol-rama>{lista}</div>
+                </details>
+                """;
         }
         if (drivers && !anidarOperadores) content += Operadores();
         return Fragmento(content);
