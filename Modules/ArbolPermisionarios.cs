@@ -15,7 +15,7 @@ public static class ArbolPermisionarios
         <aside class=arbol-informacion aria-labelledby=arbol-titulo>
             <h2 id=arbol-titulo>Árbol de información</h2>
             <label class=arbol-busqueda>Número económico o nombre
-                <input type=search data-buscar-arbol maxlength=150 autocomplete=off aria-controls=arbol-resultados>
+                <input type=search placeholder="Buscar…" data-buscar-arbol maxlength=150 autocomplete=off aria-controls=arbol-resultados>
             </label>
             <p data-arbol-vacio role=status hidden>Sin coincidencias.</p>
             <div id=arbol-resultados data-arbol data-url="/permisionarios/arbol" aria-busy=true>Consultando permisionarios…</div>
@@ -35,7 +35,7 @@ public static class ArbolPermisionarios
             string name = Vista.E(Permisionarios.Mayusculas($"{row.Nombre} {row.Paterno} {row.Materno}"));
             string economic = Vista.E(Permisionarios.Mayusculas(row.Economico));
             string status = row.Baja is null ? "" : "<span class=arbol-baja> · Baja</span>";
-            string label = $"<strong>{economic}</strong> {name}{status}";
+            string label = $"{Vista.Icono("/permisionarios")}<strong>{economic}</strong> {name}{status}";
             return children ? $"""
                 <li data-economico="{economic}" data-nombre="{name}"><details data-rama='{row.Id}'>
                     <summary>{label}</summary>
@@ -70,7 +70,7 @@ public static class ArbolPermisionarios
             string links = string.Concat(operadores.Select(row =>
                 $"<li><a href='/permisionarios/{id}/operadores/{row.Id}'>{Vista.E(Asignaciones.NombreVisible(row, true))}</a></li>"));
             string lista = links.Length > 0 ? $"<ul>{links}</ul>" : "<p>Sin operadores activos.</p>";
-            return $"<section class=arbol-grupo><h3>Operadores</h3>{lista}</section>";
+            return $"<section class=arbol-grupo><h3>{Vista.Icono("/operadores")}Operadores</h3>{lista}</section>";
         }
 
         string content = "";
@@ -79,7 +79,7 @@ public static class ArbolPermisionarios
             string ramas = string.Concat(unidades.Select(row =>
             {
                 string name = Asignaciones.NombreVisible(row, false);
-                string label = Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
+                string label = Vista.Icono("/unidades") + Vista.E(name == row.Referencia ? name : $"{row.Referencia} · {name}");
                 string link = $"<a href='/permisionarios/{id}/unidades/{row.Id}'>Ver ficha de la unidad</a>";
                 return anidarOperadores ? $"""
                     <li><details><summary>{label}</summary><div class=arbol-rama>

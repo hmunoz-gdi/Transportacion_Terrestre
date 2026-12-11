@@ -14,6 +14,19 @@ public static class Vista
     public static string Campo(string etiqueta, string nombre, string? valor = "", string tipo = "text", int max = 150, string atributos = "") =>
         $"<label>{E(etiqueta)}<input type='{E(tipo)}' name='{E(nombre)}' value='{E(valor)}' maxlength='{max}' {atributos}></label>";
 
+    internal static string Icono(string ruta)
+    {
+        string dibujo = ruta switch
+        {
+            "/permisionarios" => """<rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M4.5 16a3.5 3.5 0 0 1 7 0zm9-7h5m-5 3h5m-5 3h3"/>""",
+            "/operadores" => """<circle cx="12" cy="7" r="4"/><path d="M3 21a9 9 0 0 1 18 0z"/>""",
+            "/unidades" => """<path d="m5 11 2-6h10l2 6M3 10l2 1h14l2-1M5 18v2m14-2v2M6 14h2m8 0h2"/><rect x="3" y="11" width="18" height="7" rx="2"/>""",
+            "/reportes" => """<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 17v-3m4 3v-5m4 5v-7"/>""",
+            _ => throw new ArgumentException("Ruta de módulo desconocida.", nameof(ruta))
+        };
+        return $"<svg class=icono-modulo viewBox='0 0 24 24' fill=none stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round aria-hidden=true focusable=false>{dibujo}</svg>";
+    }
+
     public static IResult Pagina(HttpContext http, string titulo, string contenido, int status = 200)
     {
         string navegacion = "";
@@ -46,9 +59,9 @@ public static class Vista
         return Results.Content($"""
             <!doctype html><html lang="es-MX"><head><meta charset=utf-8>
             <meta name=viewport content="width=device-width,initial-scale=1">
-            <title>{E(titulo)} · Transportación Terrestre</title><link rel=stylesheet href="/app.css?v=campos-permiso-alineados"><script src=/captura.js?v=mayusculas defer></script></head>
-            <body><header><div class=brand><span class=monogram>TT</span><div><strong>Transportación Terrestre</strong><small>Registro y expedientes</small></div></div>{navegacion}</header>
-            <div class='{(arbol.Length > 0 ? "contenido-con-arbol" : "")}'><main><h1>{E(titulo)}</h1>{contenido}</main>{arbol}</div></body></html>
+            <title>{E(titulo)} · SIGET</title><link rel=stylesheet href="/app.css?v=siget"><script src=/captura.js?v=mayusculas defer></script></head>
+            <body><header class=app-header><a class=brand href=/><img src=/marina-grupo-aeroportuario.png alt="Marina Grupo Aeroportuario" width=401 height=135><span><strong>SIGET</strong><small>Sistema de Gestión de Transportación Terrestre</small></span></a>{navegacion}</header>
+            <div class='{(arbol.Length > 0 ? "contenido-con-arbol" : "")}'><main{(http.Request.Path == "/" ? " class=inicio-principal" : "")}><h1>{E(titulo)}</h1>{contenido}</main>{arbol}</div></body></html>
             """, "text/html; charset=utf-8", statusCode: status);
     }
 }

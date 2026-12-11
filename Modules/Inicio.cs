@@ -2,14 +2,14 @@ namespace Transportacion;
 
 public static class Inicio
 {
-    internal record Modulo(string Ruta, string Nombre, string? Permiso);
+    internal record Modulo(string Ruta, string Nombre, string? Permiso, string? Descripcion = null);
 
     private static readonly Modulo[] Modulos =
     [
-        new("/permisionarios", "Permisionarios", "Permisionarios.Consultar"),
-        new("/operadores", "Operadores", "Taxistas.Consultar"),
-        new("/unidades", "Unidad Vehicular", "Unidades.Consultar"),
-        new("/reportes", "Reportes", "Reportes.Consultar"),
+        new("/permisionarios", "Permisionarios", "Permisionarios.Consultar", "Consultar expedientes"),
+        new("/operadores", "Operadores", "Taxistas.Consultar", "Consultar operadores activos"),
+        new("/unidades", "Unidad Vehicular", "Unidades.Consultar", "Consultar vehículos y placas"),
+        new("/reportes", "Reportes", "Reportes.Consultar", "Consultar y exportar registros"),
         new("/usuarios", "Usuarios y perfiles", null)
     ];
 
@@ -23,9 +23,18 @@ public static class Inicio
 
     private static IResult Mostrar(HttpContext http)
     {
-        string content = Visibles(http).Any()
-            ? "<p>Selecciona un módulo en el menú superior.</p>"
-            : "<p>Tu cuenta todavía no tiene módulos asignados.</p>";
+        var modulos = Visibles(http).ToList();
+        var tarjetas = modulos.Where(module => module.Descripcion is not null).Select(module => $"""
+            <a class=inicio-tarjeta href="{module.Ruta}">
+                {Vista.Icono(module.Ruta)}
+                <span><strong>{Vista.E(module.Nombre)}</strong><span>{Vista.E(module.Descripcion)}</span></span>
+                <span class=inicio-flecha aria-hidden=true>→</span>
+            </a>
+            """);
+        string cards = string.Concat(tarjetas);
+        string content = cards.Length > 0 ? $"<div class=inicio-tarjetas>{cards}</div>" :
+            modulos.Count > 0 ? "<p>Selecciona un módulo en el menú superior.</p>" :
+            "<p>Tu cuenta todavía no tiene módulos asignados.</p>";
         return Vista.Pagina(http, "Inicio", content);
     }
 }

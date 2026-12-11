@@ -117,3 +117,31 @@
 .ficha-grupo textarea{display:block}
 .ficha-acciones-grupos{margin-top:16px}
 .ficha-acciones-grupos .ficha-acciones{margin:0;padding:0;border:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+
+/* Identidad de SIGET */
+:root{color:#222b32;background:#fff;--green:#333f48;--border:#c8cbd0}
+.app-header{padding:12px clamp(16px,2vw,32px);gap:12px}
+.app-header .brand{flex-wrap:nowrap;gap:12px;text-decoration:none;min-width:0}
+.app-header .brand img{display:block;width:clamp(105px,15vw,230px);height:auto}
+.app-header .brand>span{border-left:1px solid var(--border);padding-left:12px;min-width:0}
+.app-header .brand strong{display:block;font-size:1.6rem;line-height:1.15}
+.app-header .brand small{color:#333f48}
+.app-menu a{border-radius:0;border-bottom:2px solid transparent}
+.app-menu a[aria-current=page]{border-bottom-color:#333f48;background:#fff}
+.app-menu a:hover{background:#f2f3f4}
+.inicio-principal{max-width:none}
+.inicio-tarjetas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.inicio-tarjeta{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(10px,2vw,24px);padding:clamp(12px,2vw,28px);min-height:114px;border:1px solid #9c9fa3;border-radius:10px;background:#fff;text-decoration:none;color:#222b32}
+.inicio-tarjeta:hover,.inicio-tarjeta:focus-visible{background:#f2f3f4;border-color:#333f48}
+.inicio-tarjeta .icono-modulo{width:clamp(28px,4vw,56px);height:auto}
+.inicio-tarjeta>span:nth-child(2){border-left:1px solid var(--border);padding-left:clamp(10px,2vw,24px);overflow-wrap:anywhere}
+.inicio-tarjeta strong{display:block;font-size:clamp(1rem,2vw,1.5rem)}
+.inicio-tarjeta strong+span{display:block;font-weight:400}
+.inicio-flecha{font-size:1.5rem}
+.arbol-informacion{background:#333f48;color:#fff;align-self:stretch;max-height:none;position:static;--border:#929ba1}
+.arbol-informacion a,.arbol-lista summary strong,.arbol-grupo p,.arbol-baja{color:inherit}
+.arbol-informacion input{color:#222b32}
+.arbol-lista>li>details[open]>summary{background:#a29f9e;color:#182027}
+.arbol-lista>li>details>summary{padding:4px 6px;border-radius:6px}
+.arbol-informacion .icono-modulo{width:1.2em;height:1.2em;vertical-align:-.23em;margin-right:.42em}
+@media(max-width:1050px){.inicio-tarjetas{grid-template-columns:minmax(0,1fr)}}
