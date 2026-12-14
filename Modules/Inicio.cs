@@ -10,7 +10,8 @@ public static class Inicio
         new("/operadores", "Operadores", "Taxistas.Consultar", "Consultar operadores activos"),
         new("/unidades", "Unidad Vehicular", "Unidades.Consultar", "Consultar vehículos y placas"),
         new("/reportes", "Reportes", "Reportes.Consultar", "Consultar y exportar registros"),
-        new("/usuarios", "Usuarios y perfiles", null)
+        new("/usuarios", "Usuarios y perfiles", null),
+        new("/auditoria", "Auditoría", null)
     ];
 
     internal static IEnumerable<Modulo> Visibles(HttpContext http) =>

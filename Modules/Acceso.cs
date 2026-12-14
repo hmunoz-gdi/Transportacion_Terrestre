@@ -118,6 +118,7 @@ public static class Acceso
         var admin = app.MapGroup("/usuarios").RequireAuthorization("Admin");
         admin.MapGet("", Panel);
         admin.MapPost("", Administrar);
+        app.MapGet("/auditoria", Auditoria).RequireAuthorization("Admin");
     }
 
     private static IResult Login(HttpContext http, string message = "") =>
@@ -160,7 +161,7 @@ public static class Acceso
             : "No fue posible iniciar sesión. Revisa tu usuario y contraseña.");
     }
 
-    private static async Task<IResult> Panel(HttpContext http, UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, RegistroDb db, string? id)
+    private static async Task<IResult> Panel(HttpContext http, UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, string? id)
     {
         var accounts = await users.Users.OrderBy(row => row.UserName).ToListAsync();
         var selected = accounts.SingleOrDefault(account => account.Id == id);
@@ -176,10 +177,9 @@ public static class Acceso
             string status = await users.IsLockedOutAsync(account) ? "Bloqueada" : "Activa";
             rows += $"""<a href="/usuarios?id={Uri.EscapeDataString(account.Id)}" {(selected == account ? "aria-current=page" : "")}><strong>{name}</strong><small>{Vista.E(string.Join(", ", profiles))} · {status}</small></a>""";
         }
-        var events = await db.Eventos.OrderByDescending(row => row.Id).Take(50).ToListAsync();
-        string audit = string.Concat(events.Select(row => $"<li>{row.Fecha:yyyy-MM-dd HH:mm} UTC · {Vista.E(row.Actor)} · {Vista.E(row.Accion)} · {Vista.E(row.Detalle)}</li>"));
         return Vista.Pagina(http, "Usuarios y perfiles", $"""
-            <p><a class=button href=/perfiles>Definir perfiles</a></p>
+            <div class=actions><a class=button href=/perfiles>Definir perfiles</a>
+            <a class=button href=/auditoria>Consultar auditoría</a></div>
             <div class=profile-layout><section class=panel><h2>Cuentas</h2><div class=profile-list>{rows}<a href=/usuarios>Nueva cuenta</a></div></section>
             <form class=panel method=post action=/usuarios>{Vista.Csrf(http)}<h2>{(selected is null ? "Nueva cuenta" : "Administrar cuenta")}</h2>
             <div class=grid>{Vista.Campo("Usuario", "usuario", selected?.UserName, max: 100, atributos: selected is null ? "required autocomplete=off" : "readonly")}
@@ -189,7 +189,31 @@ public static class Acceso
             <div class=actions>{(selected is null ? "<button name=accion value=crear>Crear cuenta</button>" :
                 (currentRoles.Contains("Administrador") ? "" : "<button name=accion value=perfil>Cambiar perfil</button>") +
                 "<button name=accion value=desbloquear>Desbloquear</button><button name=accion value=clave>Restablecer contraseña</button>")}</div></form></div>
-            <section class=panel><h2>Bitácora reciente</h2><ul>{audit}</ul></section>
+            """);
+    }
+
+    private static async Task<IResult> Auditoria(HttpContext http, RegistroDb db, long? antes, CancellationToken token)
+    {
+        const int tamanoPagina = 50;
+        http.Response.Headers.CacheControl = "no-store";
+        var consulta = db.Eventos.AsNoTracking();
+        if (antes is long id) consulta = consulta.Where(evento => evento.Id < id);
+        var eventos = await consulta.OrderByDescending(evento => evento.Id).Take(tamanoPagina + 1).ToListAsync(token);
+        string filas = string.Concat(eventos.Take(tamanoPagina).Select(evento => $"""
+            <tr><td>{evento.Fecha.UtcDateTime:yyyy-MM-dd HH:mm:ss}</td><td>{Vista.E(evento.Actor)}</td>
+                <td>{Vista.E(evento.Accion)}</td><td>{Vista.E(evento.Detalle)}</td></tr>
+            """));
+        string recientes = antes.HasValue ? "<a href=/auditoria>Volver a los más recientes</a>" : "";
+        string anteriores = eventos.Count > tamanoPagina
+            ? $"<a href='/auditoria?antes={eventos[tamanoPagina - 1].Id}'>Ver eventos anteriores</a>" : "";
+        return Vista.Pagina(http, "Auditoría", $"""
+            <section class="panel report-table" aria-label="Eventos de auditoría">
+            {(filas.Length == 0 ? "<p>Sin eventos registrados en esta página.</p>" : $"""
+                <table><thead><tr><th scope=col>Fecha y hora (UTC)</th><th scope=col>Usuario</th>
+                <th scope=col>Acción</th><th scope=col>Detalle</th></tr></thead><tbody>{filas}</tbody></table>
+                """)}
+            {(recientes.Length + anteriores.Length > 0 ? $"<div class=actions>{recientes}{anteriores}</div>" : "")}
+            </section>
             """);
     }
 
