@@ -47,8 +47,8 @@ public static class Asignaciones
             string module = type == "taxistas" ? "Taxistas" : "Unidades";
             var group = app.MapGroup($"/permisionarios/{{id:long}}/{route}").RequireAuthorization(module + ".Consultar");
             group.MapGet("", (long id, HttpContext http, RegistroDb db, string? q) => Panel(id, 0, type, http, db, q));
-            group.MapGet("/{registro:long}", (long id, long registro, HttpContext http, RegistroDb db) =>
-                Panel(id, registro, type, http, db, null));
+            group.MapGet("/{registro:long}", (long id, long registro, HttpContext http, RegistroDb db, bool? editar) =>
+                Panel(id, registro, type, http, db, null, solicitarEdicion: editar == true));
             group.MapPost("", (long id, HttpContext http, RegistroDb db) => Guardar(id, 0, type, http, db))
                 .RequireAuthorization(module + ".Alta");
             group.MapPost("/{registro:long:min(1)}", (long id, long registro, HttpContext http, RegistroDb db) => Guardar(id, registro, type, http, db))
@@ -124,7 +124,7 @@ public static class Asignaciones
         $"/permisionarios/{id}/{(type == "taxistas" ? "operadores" : "unidades")}";
 
     private static async Task<IResult> Panel(long id, long registro, string type, HttpContext http, RegistroDb db,
-        string? q, Asignacion? invalid = null)
+        string? q, Asignacion? invalid = null, bool solicitarEdicion = false)
     {
         var holder = await db.Permisionarios.FindAsync(id);
         if (holder is null) return Results.NotFound();
@@ -138,7 +138,9 @@ public static class Asignaciones
         bool canChange = holder.Baja is null && Perfiles.Puede(http.User, module + ".Editar");
         int active = drivers ? await ContarOperadores(db, id) : 0;
         bool atLimit = drivers && active >= MaximoOperadores;
-        bool edit = registro == 0 ? canAdd && !atLimit : canChange && current.Baja is null;
+        bool puedeModificar = canChange && current.Baja is null;
+        if (registro != 0 && solicitarEdicion && !puedeModificar) return Results.Forbid();
+        bool edit = registro == 0 ? canAdd && !atLimit : puedeModificar && (solicitarEdicion || invalid is not null);
         string route = Ruta(id, type);
         string title = drivers ? "Operadores" : "Unidad Vehicular";
         q = q?.Trim();
@@ -148,7 +150,7 @@ public static class Asignaciones
         string list = string.Concat(rows.Select(row =>
             $"<li><a href={route}/{row.Id}>{Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers)))}</a><small>{Vista.E(Permisionarios.Mayusculas(row.Referencia))} · {(row.Baja is null ? "Activo" : "Baja")}</small></li>"));
         string target = registro == 0 ? route : $"{route}/{registro}";
-        string form = registro == 0 && !edit ? "" : Formulario(http, current, drivers, edit, target, invalid is not null);
+        string form = registro == 0 && !edit ? "" : Formulario(http, current, drivers, edit, target, invalid is not null, puedeModificar);
         string photo = registro == 0 ? (edit && canChange ? "<p class=hint>Guarda el registro para agregar su fotografía.</p>" : "") : Fotografias.Panel(http, target + "/foto", edit, id, registro, type);
         string history = registro == 0 ? "" :
             $"<p><a href='{target}/historial'>Historial de la ficha</a></p>";
@@ -187,13 +189,15 @@ public static class Asignaciones
                 : $"{details.GetValueOrDefault("marca")} {row.Nombre}".Trim();
     }
 
-    private static string Formulario(HttpContext http, Asignacion row, bool drivers, bool edit, string target, bool invalid)
+    private static string Formulario(HttpContext http, Asignacion row, bool drivers, bool edit, string target, bool invalid, bool puedeModificar)
     {
         var details = LeerDetalles(row);
         string status = invalid ? "<p class=alert role=alert>Verifica los campos requeridos, fechas y longitudes.</p>" : "";
         string attr = edit ? "" : "readonly";
         string start = edit ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action={target}>{Vista.Csrf(http)}" : "<section class=\"panel datos-padron\">";
-        string end = edit ? "<div class=actions><button>Guardar</button></div></form>" : "</section>";
+        string end = edit
+            ? $"<div class=actions><button type=submit>Guardar</button>{(row.Id > 0 ? $"<a href='{target}'>Cancelar</a>" : "")}</div></form>"
+            : (puedeModificar ? $"<div class=actions><a class=button href='{target}?editar=true'>Modificar</a></div>" : "") + "</section>";
         if (drivers && edit) end += "<script src=/domicilio.js?v=editable defer></script>";
         string RenderCampo(Campo field)
         {

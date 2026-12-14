@@ -89,11 +89,12 @@ public static class Permisionarios
             HistorialFichas.Ver(http, db, id, HistorialFichas.Titular, 0, $"/permisionarios/{id}", antes));
         group.MapGet("/catalogo-domicilios", () => Results.Json(catalog));
         group.MapGet("/nuevo", (HttpContext http) => Ficha(http, new Permisionario(), true)).RequireAuthorization("Permisionarios.Alta");
-        group.MapGet("/{id:long}", async (long id, HttpContext http, RegistroDb db) =>
+        group.MapGet("/{id:long}", async (long id, HttpContext http, RegistroDb db, bool? editar) =>
         {
             var row = await db.Permisionarios.FindAsync(id);
-            return row is null ? Results.NotFound() : Ficha(http, row,
-                row.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Editar"));
+            if (row is null) return Results.NotFound();
+            if (editar == true && !PuedeModificar(http, row)) return Results.Forbid();
+            return Ficha(http, row, editar == true);
         });
         group.MapPost("/{id:long}", async (long id, HttpContext http, RegistroDb db) =>
         {
@@ -260,12 +261,19 @@ public static class Permisionarios
             """;
     }
 
+    private static bool PuedeModificar(HttpContext http, Permisionario row) =>
+        row.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Editar");
+
     private static IResult Ficha(HttpContext http, Permisionario row, bool edit, string error = "", string[]? phones = null, string[]? mails = null)
     {
         string ficha = edit ? "<button type=submit>Guardar</button>" : "";
         string relacionadas = "";
         if (row.Id > 0)
         {
+            if (edit)
+                ficha += $"<a class=button href='/permisionarios/{row.Id}'>Cancelar</a>";
+            else if (PuedeModificar(http, row))
+                ficha += $"<a class=button href='/permisionarios/{row.Id}?editar=true'>Modificar</a>";
             ficha += $"<a class=button href=/permisionarios/{row.Id}/caratula>Carátula</a><a class=button href=/permisionarios/{row.Id}/historial>Historial de la ficha</a>";
             if (Perfiles.Puede(http.User, "Documentos.Consultar"))
                 ficha += $"<a class=button href=/permisionarios/{row.Id}/documentos>Documentos e historial</a>";
