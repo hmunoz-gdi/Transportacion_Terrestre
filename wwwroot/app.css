@@ -169,3 +169,21 @@
 .contenido-acceso main{width:min(100%,450px);min-width:0;margin:0;padding:clamp(18px,4vw,30px);background:#fff;border:1px solid var(--border);border-radius:14px;color:#333f48}
 .contenido-acceso h1{text-align:center;font-size:clamp(1.6rem,5vw,2.35rem);margin-bottom:22px}
 .contenido-acceso form .grid{grid-template-columns:minmax(0,1fr)}
+
+.firma-desarrollo{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    max-width:min(100%,320px);
+    padding:9px 12px;
+    border-radius:8px;
+    background:#192e49;
+    color:#edf4fc;
+    font-size:.75rem;
+    line-height:1.35;
+}
+.firma-desarrollo span,.firma-desarrollo strong{display:block}
+.firma-desarrollo strong{margin:3px 0}
+.firma-desarrollo .firma-etiqueta{color:#bad2e8;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
+.firma-desarrollo .firma-codigo{color:#a0bfd9;font:1.2rem ui-monospace,monospace;flex:none}
+.contenido-acceso .firma-desarrollo{margin:20px auto 0}
