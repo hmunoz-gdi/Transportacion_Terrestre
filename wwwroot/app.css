@@ -177,13 +177,13 @@
     max-width:min(100%,320px);
     padding:9px 12px;
     border-radius:8px;
-    background:#192e49;
-    color:#edf4fc;
+    background:transparent;
+    color:#333f48;
     font-size:.75rem;
     line-height:1.35;
 }
 .firma-desarrollo span,.firma-desarrollo strong{display:block}
 .firma-desarrollo strong{margin:3px 0}
-.firma-desarrollo .firma-etiqueta{color:#bad2e8;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
-.firma-desarrollo .firma-codigo{color:#a0bfd9;font:1.2rem ui-monospace,monospace;flex:none}
+.firma-desarrollo .firma-etiqueta{color:#465869;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
+.firma-desarrollo .firma-codigo{color:#536c80;font:1.2rem ui-monospace,monospace;flex:none}
 .contenido-acceso .firma-desarrollo{margin:20px auto 0}
