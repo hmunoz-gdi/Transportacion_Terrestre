@@ -123,11 +123,11 @@ public static class Acceso
 
     private static IResult Login(HttpContext http, string message = "") =>
         Vista.Pagina(http, "Inicio de sesión", $"""
-            <form class="panel narrow" method=post>{Vista.Csrf(http)}
+            <form method=post>{Vista.Csrf(http)}
             <div class=grid>{Vista.Campo("Usuario", "usuario", max: 100, atributos: "required autocomplete=username")}
             {Vista.Campo("Contraseña", "clave", tipo: "password", max: 256, atributos: "required autocomplete=current-password")}</div>
             <div class=actions><button>Entrar</button><span class=alert role=alert>{Vista.E(message)}</span></div></form>
-            """);
+            """, acceso: true);
 
     private static async Task<IResult> Entrar(HttpContext http, UserManager<IdentityUser> users,
         SignInManager<IdentityUser> signIn, RegistroDb db)

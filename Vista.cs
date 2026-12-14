@@ -27,7 +27,7 @@ public static class Vista
         return $"<svg class=icono-modulo viewBox='0 0 24 24' fill=none stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round aria-hidden=true focusable=false>{dibujo}</svg>";
     }
 
-    public static IResult Pagina(HttpContext http, string titulo, string contenido, int status = 200)
+    public static IResult Pagina(HttpContext http, string titulo, string contenido, int status = 200, bool acceso = false)
     {
         string navegacion = "";
         string arbol = "";
@@ -53,15 +53,15 @@ public static class Vista
                 <form method=post action=/salir>{Csrf(http)}<button class=quiet>Salir</button></form>
                 </nav>
                 """;
-            if (Perfiles.Puede(http.User, "Permisionarios.Consultar"))
+            if (!acceso && Perfiles.Puede(http.User, "Permisionarios.Consultar"))
                 arbol = ArbolPermisionarios.Panel();
         }
         return Results.Content($"""
             <!doctype html><html lang="es-MX"><head><meta charset=utf-8>
             <meta name=viewport content="width=device-width,initial-scale=1">
-            <title>{E(titulo)} · SIGET</title><link rel=stylesheet href="/app.css?v=siget"><script src=/captura.js?v=mayusculas defer></script></head>
-            <body><header class=app-header><a class=brand href=/><img src=/marina-grupo-aeroportuario.png alt="Marina Grupo Aeroportuario" width=401 height=135><span><strong>SIGET</strong><small>Sistema de Gestión de Transportación Terrestre</small></span></a>{navegacion}</header>
-            <div class='{(arbol.Length > 0 ? "contenido-con-arbol" : "")}'><main{(http.Request.Path == "/" ? " class=inicio-principal" : "")}><h1>{E(titulo)}</h1>{contenido}</main>{arbol}</div></body></html>
+            <title>{E(titulo)} · SIGET</title><link rel=stylesheet href="/app.css?v=siget-acceso"><script src=/captura.js?v=mayusculas defer></script></head>
+            <body{(acceso ? " class=pagina-acceso" : "")}><header class=app-header><a class=brand href=/><img src=/marina-grupo-aeroportuario.png alt="Marina Grupo Aeroportuario" width=401 height=135><span><strong>SIGET</strong><small>Sistema de Gestión de Transportación Terrestre</small></span></a>{navegacion}</header>
+            <div class='{(acceso ? "contenido-acceso" : arbol.Length > 0 ? "contenido-con-arbol" : "")}'><main{(http.Request.Path == "/" ? " class=inicio-principal" : "")}><h1>{E(titulo)}</h1>{contenido}</main>{arbol}</div></body></html>
             """, "text/html; charset=utf-8", statusCode: status);
     }
 }
