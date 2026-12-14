@@ -50,13 +50,13 @@ public static class Asignaciones
             group.MapGet("/{registro:long}", (long id, long registro, HttpContext http, RegistroDb db) =>
                 Panel(id, registro, type, http, db, null));
             group.MapPost("", (long id, HttpContext http, RegistroDb db) => Guardar(id, 0, type, http, db))
-                .RequireAuthorization(module + ".Cambiar");
-            group.MapPost("/{registro:long}", (long id, long registro, HttpContext http, RegistroDb db) => Guardar(id, registro, type, http, db))
-                .RequireAuthorization(module + ".Cambiar");
+                .RequireAuthorization(module + ".Alta");
+            group.MapPost("/{registro:long:min(1)}", (long id, long registro, HttpContext http, RegistroDb db) => Guardar(id, registro, type, http, db))
+                .RequireAuthorization(module + ".Editar");
             group.MapGet("/{registro:long}/historial", (long id, long registro, HttpContext http, RegistroDb db, long? antes) =>
                 HistorialFichas.Ver(http, db, id, type, registro, $"{Ruta(id, type)}/{registro}", antes));
             group.MapPost("/{registro:long}/baja", (long id, long registro, HttpContext http, RegistroDb db) =>
-                Baja(id, registro, type, http, db)).RequireAuthorization(module + ".Cambiar");
+                Baja(id, registro, type, http, db)).RequireAuthorization(module + ".Baja");
             Fotografias.Mapear(group, module, type);
         }
     }
@@ -82,7 +82,7 @@ public static class Asignaciones
                 · {(row.Baja is null ? "Activo" : "Baja")}</small></li>
                 """;
         }));
-        string add = Perfiles.Puede(http.User, drivers ? "Taxistas.Cambiar" : "Unidades.Cambiar")
+        string add = Perfiles.Puede(http.User, drivers ? "Taxistas.Alta" : "Unidades.Alta")
             ? "<a href=/permisionarios>Buscar permisionario para registrar</a>" : "";
         return Vista.Pagina(http, title, $"""
             <form class=panel method=get action='{route}'>
@@ -133,10 +133,12 @@ public static class Asignaciones
         if (current is null) return Results.NotFound();
 
         bool drivers = type == "taxistas";
-        bool canChange = Perfiles.Puede(http.User, drivers ? "Taxistas.Cambiar" : "Unidades.Cambiar");
+        string module = drivers ? "Taxistas" : "Unidades";
+        bool canAdd = holder.Baja is null && Perfiles.Puede(http.User, module + ".Alta");
+        bool canChange = holder.Baja is null && Perfiles.Puede(http.User, module + ".Editar");
         int active = drivers ? await ContarOperadores(db, id) : 0;
         bool atLimit = drivers && active >= MaximoOperadores;
-        bool edit = holder.Baja is null && current.Baja is null && canChange && (registro != 0 || !atLimit);
+        bool edit = registro == 0 ? canAdd && !atLimit : canChange && current.Baja is null;
         string route = Ruta(id, type);
         string title = drivers ? "Operadores" : "Unidad Vehicular";
         q = q?.Trim();
@@ -147,12 +149,12 @@ public static class Asignaciones
             $"<li><a href={route}/{row.Id}>{Vista.E(Permisionarios.Mayusculas(NombreVisible(row, drivers)))}</a><small>{Vista.E(Permisionarios.Mayusculas(row.Referencia))} · {(row.Baja is null ? "Activo" : "Baja")}</small></li>"));
         string target = registro == 0 ? route : $"{route}/{registro}";
         string form = registro == 0 && !edit ? "" : Formulario(http, current, drivers, edit, target, invalid is not null);
-        string photo = registro == 0 ? (edit ? "<p class=hint>Guarda el registro para agregar su fotografía.</p>" : "") : Fotografias.Panel(http, target + "/foto", edit, id, registro, type);
+        string photo = registro == 0 ? (edit && canChange ? "<p class=hint>Guarda el registro para agregar su fotografía.</p>" : "") : Fotografias.Panel(http, target + "/foto", edit, id, registro, type);
         string history = registro == 0 ? "" :
             $"<p><a href='{target}/historial'>Historial de la ficha</a></p>";
         string status = current.Baja is DateTimeOffset ended
             ? $"<p class=badge>Baja · {ended:dd/MM/yyyy HH:mm} UTC</p>" : "";
-        string baja = registro > 0 && canChange && current.Baja is null ? $"""
+        string baja = registro > 0 && current.Baja is null && Perfiles.Puede(http.User, module + ".Baja") ? $"""
             <details class=panel><summary>Dar de baja</summary>
             <form method=post action='{target}/baja'>{Vista.Csrf(http)}
             <p>El registro seguirá disponible para consulta.</p><button>Confirmar baja</button></form></details>
@@ -164,9 +166,9 @@ public static class Asignaciones
             <a href=/permisionarios/{id}>Abrir ficha del permisionario</a></section>
             <div class=ficha-layout><div><section class=panel><h2>{title} asociados</h2>
             <form method=get action={route}>{Vista.Campo(EtiquetaBusqueda(drivers), "q", q, "search")}
-            <div class=actions><button>Buscar</button>{(edit ? $"<a href={route}>{(drivers ? "Nuevo operador" : "Nueva unidad")}</a>" : "")}</div></form>
+            <div class=actions><button>Buscar</button>{(canAdd && !atLimit ? $"<a href={route}>{(drivers ? "Nuevo operador" : "Nueva unidad")}</a>" : "")}</div></form>
             {(drivers ? $"<p>{active} de {MaximoOperadores} operadores activos.</p>" : "")}
-            {(atLimit && registro == 0 && canChange ? "<p>Para registrar un operador, da de baja uno activo.</p>" : "")}
+            {(atLimit && registro == 0 && canAdd ? "<p>Para registrar un operador, da de baja uno activo.</p>" : "")}
             {(rows.Count > 0 ? $"<ul class=assignment-list>{list}</ul>" : "<p>Sin coincidencias.</p>")}</section>
             {status}{history}{form}{baja}</div><aside>{photo}</aside></div>
             """, invalid is null ? 200 : 400);

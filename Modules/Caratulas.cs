@@ -23,7 +23,7 @@ public static class Caratulas
         group.MapGet("", (long id, HttpContext http, RegistroDb db, RepositorioPdf store, Guid? antes) =>
             Panel(id, http, db, store, origin, antes));
         group.MapPost("", (long id, HttpContext http, RegistroDb db, RepositorioPdf store) =>
-            Emitir(id, http, db, store, pdf, origin)).RequireAuthorization("Permisionarios.Cambiar");
+            Emitir(id, http, db, store, pdf, origin)).RequireAuthorization("Permisionarios.Editar");
         group.MapGet("/{folio:guid}", Descargar);
         app.MapGet("/verificar-caratula/{codigo}", Verificar).AllowAnonymous();
     }
@@ -45,7 +45,7 @@ public static class Caratulas
             $"<li><a href='{route}/{row.Id:D}'>Descargar folio {row.Id:N}</a><small>{CaratulaPdf.FechaLocal(row.Fecha):dd/MM/yyyy HH:mm} · {Vista.E(row.Usuario)}</small></li>"));
         string older = issued.Count > 25 ? $"<p><a href='{route}?antes={issued[24].Id:D}'>Ver emisiones anteriores</a></p>" : "";
         string form = "";
-        if (holder.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Cambiar"))
+        if (holder.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Editar"))
         {
             var units = await db.Asignaciones.Where(row => row.PermisionarioId == id && row.Tipo == "unidades" && row.Baja == null)
                 .OrderBy(row => row.Referencia).ToListAsync();

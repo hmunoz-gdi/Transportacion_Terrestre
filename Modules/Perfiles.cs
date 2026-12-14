@@ -7,23 +7,34 @@ namespace Transportacion;
 public static class Perfiles
 {
     private const string ClaimType = "permiso";
-    private static readonly (string Key, string Label, string Action)[] Modules =
+    private static readonly (string Key, string Label, (string Key, string Label)[] Acciones)[] Modules =
     [
-        ("Permisionarios", "Permisionarios", "Alta, edición y baja"),
-        ("Taxistas", "Operadores", "Registrar y editar operadores"),
-        ("Unidades", "Unidades vehiculares", "Registrar y editar unidades"),
-        ("Documentos", "Documentos e historial", "Cargar versiones PDF")
+        ("Permisionarios", "Permisionarios", [("Alta", "Altas"), ("Baja", "Bajas"), ("Editar", "Cambios")]),
+        ("Taxistas", "Operadores", [("Alta", "Altas"), ("Baja", "Bajas"), ("Editar", "Cambios")]),
+        ("Unidades", "Unidades vehiculares", [("Alta", "Altas"), ("Baja", "Bajas"), ("Editar", "Cambios")]),
+        ("Documentos", "Documentos e historial", [("Alta", "Altas de PDF"), ("Editar", "Cargar nuevas versiones")]),
+        ("Reportes", "Reportes", [])
     ];
 
     public static bool Protegido(string? role) => role is "Administrador" or "Consulta" or "Captura";
     public static bool Puede(ClaimsPrincipal user, string permission) =>
         user.IsInRole("Administrador") || user.IsInRole("Captura") ||
         (user.IsInRole("Consulta") && permission.EndsWith(".Consultar", StringComparison.Ordinal)) ||
-        user.HasClaim(ClaimType, permission);
+        TienePermiso(user.Claims, permission);
+
+    private static bool TienePermiso(IEnumerable<Claim> claims, string permission)
+    {
+        // Los perfiles anteriores agrupaban las operaciones de escritura en un solo permiso.
+        int separator = permission.LastIndexOf('.');
+        string? legacy = separator >= 0 && permission[(separator + 1)..] is "Alta" or "Baja" or "Editar"
+            ? permission[..separator] + ".Cambiar" : null;
+        return claims.Any(claim => claim.Type == ClaimType &&
+            (claim.Value == permission || claim.Value == legacy));
+    }
 
     private static IEnumerable<string> Permisos() =>
-        Modules.SelectMany(module => new[] { module.Key + ".Consultar", module.Key + ".Cambiar" })
-            .Append("Reportes.Consultar");
+        Modules.SelectMany(module => module.Acciones.Select(accion => module.Key + "." + accion.Key)
+            .Prepend(module.Key + ".Consultar"));
 
     public static void Configurar(WebApplicationBuilder builder)
     {
@@ -57,13 +68,13 @@ public static class Perfiles
         {
             bool active = selected?.Name is "Administrador" or "Captura" ||
                 (selected?.Name == "Consulta" && permission.EndsWith(".Consultar", StringComparison.Ordinal)) ||
-                claims.Any(claim => claim.Type == ClaimType && claim.Value == permission);
+                TienePermiso(claims, permission);
             return $"<label class=check><input type=checkbox name=permiso value='{permission}' {(active ? "checked" : "")} {(locked ? "disabled" : "")}>{label}</label>";
         }
         string tree = string.Concat(Modules.Select(module => $"""
             <li><details open><summary>{module.Label}</summary><div class=checks>
             {Check(module.Key + ".Consultar", "Consultar")}
-            {Check(module.Key + ".Cambiar", module.Action)}
+            {string.Concat(module.Acciones.Select(accion => Check(module.Key + "." + accion.Key, accion.Label)))}
             </div></details></li>
             """));
         return Vista.Pagina(http, "Definir perfiles", $"""
@@ -74,9 +85,8 @@ public static class Perfiles
             <input type=hidden name=id value='{Vista.E(selected?.Id)}'>
             <h2>{(selected is null ? "Nuevo perfil" : Vista.E(selected.Name))}</h2>
             {(selected is null ? Vista.Campo("Nombre del perfil", "nombre", max: 60, atributos: "required") : "")}
-            <p class=hint>Los permisos de carga y edición incluyen consulta. Los módulos de la ficha requieren consultar Permisionarios.</p>
+            <p class=hint>Los permisos de alta, baja y cambios incluyen consulta. Los módulos de la ficha requieren consultar Permisionarios.</p>
             <details class=permission-tree open><summary>Transportación Terrestre</summary><ul>{tree}
-            <li><details open><summary>Reportes</summary><div class=checks>{Check("Reportes.Consultar", "Consultar")}</div></details></li>
             {(selected?.Name == "Administrador" ? "<li>Usuarios, perfiles y bitácora</li>" : "")}</ul></details>
             {(locked ? "<p>Perfil del sistema.</p>" : "<div class=actions><button>Guardar perfil</button></div>")}
             </form></div>
@@ -94,7 +104,8 @@ public static class Perfiles
         if (selected.Count == 0 || selected.Except(Permisos()).Any())
             return Fail("Selecciona al menos un permiso disponible.");
         foreach (var module in Modules)
-            if (selected.Contains(module.Key + ".Cambiar")) selected.Add(module.Key + ".Consultar");
+            if (module.Acciones.Any(accion => selected.Contains(module.Key + "." + accion.Key)))
+                selected.Add(module.Key + ".Consultar");
         selected.Add("Permisionarios.Consultar");
 
         await using var transaction = await db.Database.BeginTransactionAsync();

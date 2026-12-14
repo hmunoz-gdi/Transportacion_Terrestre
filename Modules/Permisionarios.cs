@@ -88,15 +88,17 @@ public static class Permisionarios
         group.MapGet("/{id:long}/historial", (long id, HttpContext http, RegistroDb db, long? antes) =>
             HistorialFichas.Ver(http, db, id, HistorialFichas.Titular, 0, $"/permisionarios/{id}", antes));
         group.MapGet("/catalogo-domicilios", () => Results.Json(catalog));
-        group.MapGet("/nuevo", (HttpContext http) => Ficha(http, new Permisionario(), true)).RequireAuthorization("Permisionarios.Cambiar");
+        group.MapGet("/nuevo", (HttpContext http) => Ficha(http, new Permisionario(), true)).RequireAuthorization("Permisionarios.Alta");
         group.MapGet("/{id:long}", async (long id, HttpContext http, RegistroDb db) =>
         {
             var row = await db.Permisionarios.FindAsync(id);
             return row is null ? Results.NotFound() : Ficha(http, row,
-                row.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Cambiar"));
+                row.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Editar"));
         });
         group.MapPost("/{id:long}", async (long id, HttpContext http, RegistroDb db) =>
         {
+            if (!Perfiles.Puede(http.User, id == 0 ? "Permisionarios.Alta" : "Permisionarios.Editar"))
+                return Results.Forbid();
             await using var transaction = await db.Database.BeginTransactionAsync();
             if (id != 0) await db.BloquearFicha(id);
             var row = id == 0 ? new Permisionario() : await db.Permisionarios.FindAsync(id);
@@ -173,7 +175,7 @@ public static class Permisionarios
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
             return Results.Redirect($"/permisionarios/{row.Id}");
-        }).RequireAuthorization("Permisionarios.Cambiar");
+        });
 
         group.MapPost("/{id:long}/baja", async (long id, HttpContext http, RegistroDb db) =>
         {
@@ -190,7 +192,7 @@ public static class Permisionarios
             }
             await transaction.CommitAsync();
             return Results.Redirect($"/permisionarios/{id}");
-        }).RequireAuthorization("Permisionarios.Cambiar");
+        }).RequireAuthorization("Permisionarios.Baja");
     }
 
     private static async Task<IResult> Buscar(HttpContext http, RegistroDb db, string? q)
@@ -210,7 +212,7 @@ public static class Permisionarios
             <strong>{Vista.E(Mayusculas($"{row.Nombre} {row.Paterno} {row.Materno}"))}</strong></div>
             <div class=actions><span class=badge>{(row.Baja is null ? "Activo" : "Baja")}</span><a href=/permisionarios/{row.Id}>Abrir ficha</a></div></article>
             """));
-        string add = !Perfiles.Puede(http.User, "Permisionarios.Cambiar")
+        string add = !Perfiles.Puede(http.User, "Permisionarios.Alta")
             ? "" : "<a class=button href=/permisionarios/nuevo>Nuevo permisionario</a>";
         return Vista.Pagina(http, "Permisionarios", $"""
             <form class=panel><div class=grid>{Vista.Campo("Número económico o nombre", "q", q, "search")}</div>
@@ -315,7 +317,7 @@ public static class Permisionarios
             <textarea aria-label=Observaciones name=observaciones maxlength=1000 {attr}>{Vista.E(row.Observaciones)}</textarea>
             </fieldset></div>
             """;
-        string end = edit && row.Id > 0
+        string end = row.Id > 0 && row.Baja is null && Perfiles.Puede(http.User, "Permisionarios.Baja")
             ? $"<details class=panel><summary>Dar de baja</summary><form method=post action=/permisionarios/{row.Id}/baja>{Vista.Csrf(http)}<p>El expediente se conservará para consulta.</p><button>Confirmar baja</button></form></details>"
             : "";
         string content = edit

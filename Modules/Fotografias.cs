@@ -27,14 +27,14 @@ public static class Fotografias
             group.MapGet("/{id:long}/foto", (long id, HttpContext http, RegistroDb db, RepositorioPdf store, long? version) =>
                 Abrir(id, null, null, http, db, store, version));
             group.MapPost("/{id:long}/foto", (long id, HttpContext http, RegistroDb db, RepositorioPdf store) =>
-                Subir(id, null, null, http, db, store)).RequireAuthorization(module + ".Cambiar");
+                Subir(id, null, null, http, db, store)).RequireAuthorization(module + ".Editar");
             return;
         }
 
         group.MapGet("/{registro:long}/foto", (long id, long registro, HttpContext http, RegistroDb db, RepositorioPdf store, long? version) =>
             Abrir(id, registro, type, http, db, store, version));
         group.MapPost("/{registro:long}/foto", (long id, long registro, HttpContext http, RegistroDb db, RepositorioPdf store) =>
-            Subir(id, registro, type, http, db, store)).RequireAuthorization(module + ".Cambiar");
+            Subir(id, registro, type, http, db, store)).RequireAuthorization(module + ".Editar");
     }
 
     private static async Task<bool> ExisteRegistro(RegistroDb db, long id, long? record, string? type) =>

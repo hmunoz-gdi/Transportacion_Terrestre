@@ -69,7 +69,7 @@ public static class Documentos
     {
         var group = app.MapGroup("/permisionarios/{id:long}/documentos").RequireAuthorization("Documentos.Consultar");
         group.MapGet("", Panel);
-        group.MapPost("", Subir).RequireAuthorization("Documentos.Cambiar");
+        group.MapPost("", Subir);
         group.MapGet("/{version:long}", Abrir);
     }
 
@@ -89,7 +89,7 @@ public static class Documentos
         string current = versions.Count == 0 ? "<p>Sin PDF cargado.</p>" : Link(versions[0]);
         string history = versions.Count < 2 ? "<p>Sin versiones anteriores.</p>" :
             "<ul>" + string.Concat(versions.Skip(1).Select(row => $"<li>{Link(row)}</li>")) + "</ul>";
-        string upload = holder.Baja is null && Perfiles.Puede(http.User, "Documentos.Cambiar")
+        string upload = holder.Baja is null && Perfiles.Puede(http.User, versions.Count == 0 ? "Documentos.Alta" : "Documentos.Editar")
             ? $"""
                 <form class=panel method=post enctype=multipart/form-data>{Vista.Csrf(http)}<h2>Cargar una versión</h2>
                 <input type=hidden name=tipo value='{selected}'>
@@ -108,6 +108,8 @@ public static class Documentos
 
     private static async Task<IResult> Subir(long id, HttpContext http, RegistroDb db, RepositorioPdf storage)
     {
+        if (!Perfiles.Puede(http.User, "Documentos.Alta") && !Perfiles.Puede(http.User, "Documentos.Editar"))
+            return Results.Forbid();
         var token = http.RequestAborted;
         var form = await http.Request.ReadFormAsync(token);
         string type = form["tipo"].ToString();
@@ -129,6 +131,9 @@ public static class Documentos
         if (holder.Baja is not null) return Results.Conflict("El expediente está dado de baja.");
         int number = 1 + (await db.Versiones.Where(row => row.PermisionarioId == id && row.Tipo == type)
             .MaxAsync(row => (int?)row.Numero, token) ?? 0);
+
+        if (!Perfiles.Puede(http.User, number == 1 ? "Documentos.Alta" : "Documentos.Editar"))
+            return Results.Forbid();
 
         Guid key = Guid.NewGuid();
         string name = Path.GetFileName(file.FileName.Replace('\\', '/'));
