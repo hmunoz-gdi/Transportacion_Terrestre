@@ -147,8 +147,25 @@
 @media(max-width:1050px){.inicio-tarjetas{grid-template-columns:minmax(0,1fr)}}
 
 .pagina-acceso{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
-.contenido-acceso{position:relative;isolation:isolate;flex:1;display:grid;place-items:center;padding:clamp(16px,4vw,42px)}
-.contenido-acceso::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.12;background:url("/marina-grupo-aeroportuario.png") center/min(93%,1100px) auto no-repeat}
-.contenido-acceso main{width:min(100%,450px);min-width:0;margin:0;padding:clamp(18px,4vw,30px);background:rgb(255 255 255/.87);border:1px solid var(--border);border-radius:14px}
+.contenido-acceso{
+    flex:1;
+    display:grid;
+    justify-items:center;
+    align-content:start;
+    gap:20px;
+    padding:clamp(18px,4vw,56px) clamp(16px,4vw,42px) 32px;
+    background:#333f48;
+}
+.contenido-acceso::after{
+    content:"";
+    width:min(100%,401px);
+    aspect-ratio:401 / 135;
+    background:url("/marina-grupo-aeroportuario.png") center/contain no-repeat;
+    filter:grayscale(1) invert(1) contrast(1.2);
+    mix-blend-mode:screen;
+    opacity:.62;
+    pointer-events:none;
+}
+.contenido-acceso main{width:min(100%,450px);min-width:0;margin:0;padding:clamp(18px,4vw,30px);background:#fff;border:1px solid var(--border);border-radius:14px;color:#333f48}
 .contenido-acceso h1{text-align:center;font-size:clamp(1.6rem,5vw,2.35rem);margin-bottom:22px}
 .contenido-acceso form .grid{grid-template-columns:minmax(0,1fr)}
