@@ -161,11 +161,13 @@ public static class Asignaciones
             <form method=post action='{target}/baja'>{Vista.Csrf(http)}
             <p>El registro seguirá disponible para consulta.</p><button>Confirmar baja</button></form></details>
             """ : "";
+        string operadores = !drivers && Perfiles.Puede(http.User, "Taxistas.Consultar")
+            ? $"<a class=button href='{Ruta(id, "taxistas")}'>Operadores</a>" : "";
         return Vista.Pagina(http, title, $"""
             <section class=holder><div><small>Permisionario vinculado</small>
             <h2>{Vista.E(Permisionarios.Mayusculas($"{holder.Nombre} {holder.Paterno} {holder.Materno}"))}</h2></div>
             <div><small>Número económico</small><strong>{Vista.E(Permisionarios.Mayusculas(holder.Economico))}</strong></div>
-            <a href=/permisionarios/{id}>Abrir ficha del permisionario</a></section>
+            <div class=actions><a href=/permisionarios/{id}>Abrir ficha del permisionario</a>{operadores}</div></section>
             <div class=ficha-layout><div><section class=panel><h2>{title} asociados</h2>
             <form method=get action={route}>{Vista.Campo(EtiquetaBusqueda(drivers), "q", q, "search")}
             <div class=actions><button>Buscar</button>{(canAdd && !atLimit ? $"<a href={route}>{(drivers ? "Nuevo operador" : "Nueva unidad")}</a>" : "")}</div></form>
@@ -197,7 +199,7 @@ public static class Asignaciones
         string start = edit ? $"<form id=ficha class=\"panel datos-padron\" data-captura method=post action={target}>{Vista.Csrf(http)}" : "<section class=\"panel datos-padron\">";
         string end = edit
             ? $"<div class=actions><button type=submit>Guardar</button>{(row.Id > 0 ? $"<a href='{target}'>Cancelar</a>" : "")}</div></form>"
-            : (puedeModificar ? $"<div class=actions><a class=button href='{target}?editar=true'>Modificar</a></div>" : "") + "</section>";
+            : $"<div class=actions><button type=button disabled>Guardar</button>{(puedeModificar ? $"<a class=button href='{target}?editar=true'>Modificar</a>" : "")}</div></section>";
         if (drivers && edit) end += "<script src=/domicilio.js?v=editable defer></script>";
         string RenderCampo(Campo field)
         {

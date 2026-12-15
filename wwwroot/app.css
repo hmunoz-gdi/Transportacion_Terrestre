@@ -187,3 +187,5 @@
 .firma-desarrollo .firma-etiqueta{color:#465869;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
 .firma-desarrollo .firma-codigo{color:#536c80;font:1.2rem ui-monospace,monospace;flex:none}
 .contenido-acceso .firma-desarrollo{margin:20px auto 0}
+
+.datos-padron button:disabled{background:#e9ecef;color:#4c5963;cursor:not-allowed}

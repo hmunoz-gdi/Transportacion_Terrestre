@@ -70,7 +70,7 @@ public static class Vista
         return Results.Content($"""
             <!doctype html><html lang="es-MX"><head><meta charset=utf-8>
             <meta name=viewport content="width=device-width,initial-scale=1">
-            <title>{E(titulo)} · SIGET</title><link rel=stylesheet href="/app.css?v=siget-firma-transparente"><script src=/captura.js?v=mayusculas defer></script></head>
+            <title>{E(titulo)} · SIGET</title><link rel=stylesheet href="/app.css?v=siget-guardar"><script src=/captura.js?v=mayusculas defer></script></head>
             <body{(acceso ? " class=pagina-acceso" : "")}><header class=app-header><a class=brand href=/><img src=/marina-grupo-aeroportuario.png alt="Marina Grupo Aeroportuario" width=401 height=135><span><strong>SIGET</strong><small>Sistema de Gestión de Transportación Terrestre</small></span></a>{(signedIn && !acceso ? FirmaDesarrollo : "")}{navegacion}</header>
             <div class='{(acceso ? "contenido-acceso" : arbol.Length > 0 ? "contenido-con-arbol" : "")}'><main{(http.Request.Path == "/" ? " class=inicio-principal" : "")}><h1>{E(titulo)}</h1>{contenido}{(acceso ? FirmaDesarrollo : "")}</main>{arbol}</div></body></html>
             """, "text/html; charset=utf-8", statusCode: status);

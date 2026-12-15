@@ -266,7 +266,7 @@ public static class Permisionarios
 
     private static IResult Ficha(HttpContext http, Permisionario row, bool edit, string error = "", string[]? phones = null, string[]? mails = null)
     {
-        string ficha = edit ? "<button type=submit>Guardar</button>" : "";
+        string ficha = edit ? "<button type=submit>Guardar</button>" : "<button type=button disabled>Guardar</button>";
         string relacionadas = "";
         if (row.Id > 0)
         {
